@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Київ Таксі Симулятор 3D ❄️</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+            overflow: hidden;
+            background: #1a1a2e;
+            color: #fff;
+            user-select: none;
+        }
+        #canvas-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+        canvas {
+            display: block;
+        }
+        
+        /* ===== UI Overlays ===== */
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, rgba(26,26,46,0.95) 0%, rgba(22,33,62,0.95) 100%);
+            z-index: 100;
+            padding: 20px;
+        }
+        .overlay.hidden {
+            display: none;
+        }
+        
+        .title {
+            font-size: 2.5em;
+            font-weight: bold;
+            margin-bottom: 10px;
+            text-align: center;
+            text-shadow: 0 0 20px rgba(100,180,255,0.5);
+        }
+        .subtitle {
+            font-size: 1.1em;
+            color: #a0c4ff;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, #4a90d9 0%, #357abd 100%);
+            border: none;
+            color: white;
+            padding: 15px 40px;
+            font-size: 1.2em;
+            border-radius: 12px;
+            cursor: pointer;
+            margin: 8px;
+            transition: all 0.2s;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            min-width: 200px;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+        }
+        .btn:active {
+            transform: translateY(0);
+        }
+        .btn.secondary {
+            background: linear-gradient(135deg, #6c7a89 0%, #4a5568 100%);
+        }
+        .btn.success {
+            background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+        }
+        .btn.warning {
+            background: linear-gradient(135deg, #ed8936 0%, #dd6b20 100%);
+        }
+        .btn.danger {
+            background: linear-gradient(135deg, #f56565 0%, #e53e3e 100%);
+        }
+        
+        /* ===== Category Cards ===== */
+        .categories {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 15px;
+            margin: 20px 0;
+            max-width: 600px;
+        }
+        .category-card {
+            background: rgba(255,255,255,0.1);
+            border: 2px solid rgba(255,255,255,0.2);
+            border-radius: 15px;
+            padding: 20px;
+            width: 130px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .category-card:hover, .category-card.selected {
+            border-color: #4a90d9;
+            background: rgba(74,144,217,0.2);
+            transform: scale(1.05);
+        }
+        .category-card .icon {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        .category-card .name {
+            font-weight: bold;
+            font-size: 1.1em;
+            margin-bottom: 5px;
+        }
+        .category-card .stats {
+            font-size: 0.75em;
+            color: #a0c4ff;
+        }
+        .category-card .color-box {
+            width: 40px;
+            height: 20px;
+            border-radius: 4px;
+            margin: 10px auto;
+        }
+        
+        /* ===== HUD ===== */
+        #hud {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 10;
+        }
+        #hud.hidden {
+            display: none;
+        }
+        .hud-top {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            right: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+        .hud-panel {
+            background: rgba(0,0,0,0.6);
+            border-radius: 10px;
+            padding: 10px 15px;
+            backdrop-filter: blur(10px);
+        }
+        .hud-panel .label {
+            font-size: 0.7em;
+            color: #a0c4ff;
+        }
+        .hud-panel .value {
+            font-size: 1.3em;
+            font-weight: bold;
+        }
+        #money { color: #48bb78; }
+        #category { color: #ffd700; }
+        #speed { color: #4a90d9; }
+        
+        .hud-bottom {
+            position: absolute;
+            bottom: 20px;
+            left: 0;
+            right: 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            padding: 0 20px;
+        }
+        
+        /* ===== Joystick ===== */
+        #joystick-container {
+            position: relative;
+            width: 120px;
+            height: 120px;
+            pointer-events: auto;
+        }
+        #joystick-base {
+            position: absolute;
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: rgba(0,0,0,0.4);
+            border: 3px solid rgba(255,255,255,0.3);
+        }
+        #joystick-knob {
+            position: absolute;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: rgba(74,144,217,0.8);
+            border: 2px solid rgba(255,255,255,0.5);
+            top: 35px;
+            left: 35px;
+            transition: transform 0.05s;
+        }
+        
+        /* ===== Action Buttons ===== */
+        .action-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            pointer-events: auto;
+        }
+        .action-btn {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            border: 3px solid rgba(255,255,255,0.3);
+            background: rgba(0,0,0,0.5);
+            color: white;
+            font-size: 1.8em;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.1s;
+        }
+        .action-btn:active {
+            background: rgba(74,144,217,0.6);
+            transform: scale(0.95);
+        }
+        .action-btn.pickup {
+            background: rgba(72,187,120,0.5);
+            border-color: #48bb78;
+        }
+        .action-btn.dropoff {
+            background: rgba(237,137,54,0.5);
+            border-color: #ed8936;
+        }
+        
+        /* ===== Objective ===== */
+        #objective {
+            position: absolute;
+            top: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.7);
+            padding: 10px 25px;
+            border-radius: 20px;
+            font-size: 1em;
+            text-align: center;
+            max-width: 80%;
+        }
+        #objective .highlight {
+            color: #ffd700;
+            font-weight: bold;
+        }
+        
+        /* ===== Message Toast ===== */
+        #toast {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.85);
+            padding: 20px 40px;
+            border-radius: 15px;
+            font-size: 1.3em;
+            text-align: center;
+            z-index: 200;
+            opacity: 0;
+            transition: opacity 0.3s;
+            pointer-events: none;
+        }
+        #toast.show {
+            opacity: 1;
+        }
+        
+        /* ===== Mode Switch ===== */
+        #mode-switch {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            pointer-events: auto;
+        }
+        
+        /* ===== Loading ===== */
+        #loading {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #1a1a2e;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 500;
+        }
+        #loading.hidden {
+            display: none;
+        }
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 5px solid rgba(255,255,255,0.1);
+            border-top-color: #4a90d9;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        #loading p {
+            margin-top: 20px;
+            color: #a0c4ff;
+        }
+    </style>
+</head>
+<body>
+    <div id="canvas-container"></div>
+    
+    <!-- Loading -->
+    <div id="loading">
+        <div class="spinner"></div>
+        <p>Завантаження Києва... ❄️</p>
+    </div>
+    
+    <!-- Main Menu -->
+    <div id="main-menu" class="overlay">
+        <div class="title">🚕 Київ Таксі Симулятор</div>
+        <div class="subtitle">Зимова 3D пригода містом ❄️</div>
+        
+        <button class="btn" onclick="showCategorySelect('driver')">🚗 Режим Водія</button>
+        <button class="btn secondary" onclick="showCategorySelect('passenger')">🧍 Режим Пасажира</button>
+    </div>
+    
+    <!-- Category Selection -->
+    <div id="category-select" class="overlay hidden">
+        <div class="title">Оберіть категорію таксі</div>
+        <div class="subtitle" id="mode-label">Режим водія</div>
+        
+        <div class="categories">
+            <div class="category-card selected" data-category="econom" onclick="selectCategory('econom')">
+                <div class="icon">🚙</div>
+                <div class="name">Економ</div>
+                <div class="color-box" style="background: #94a3b8;"></div>
+                <div class="stats">Швидкість: ★★☆<br>Заробіток: ★☆☆</div>
+            </div>
+            <div class="category-card" data-category="comfort" onclick="selectCategory('comfort')">
+                <div class="icon">🚗</div>
+                <div class="name">Комфорт</div>
+                <div class="color-box" style="background: #3b82f6;"></div>
+                <div class="stats">Швидкість: ★★★<br>Заробіток: ★★☆</div>
+            </div>
+            <div class="category-card" data-category="business" onclick="selectCategory('business')">
+                <div class="icon">🚘</div>
+                <div class="name">Бізнес</div>
+                <div class="color-box" style="background: #1e3a5f;"></div>
+                <div class="stats">Швидкість: ★★★★<br>Заробіток: ★★★</div>
+            </div>
+            <div class="category-card" data-category="lux" onclick="selectCategory('lux')">
+                <div class="icon">🏎️</div>
+                <div class="name">Люкс</div>
+                <div class="color-box" style="background: #0f0f0f; border: 1px solid #ffd700;"></div>
+                <div class="stats">Швидкість: ★★★★★<br>Заробіток: ★★★★</div>
+            </div>
+        </div>
+        
+        <button class="btn success" onclick="startGame()">Почати гру! ▶️</button>
+        <button class="btn secondary" onclick="showMainMenu()">Назад</button>
+    </div>
+    
+    <!-- HUD -->
+    <div id="hud" class="hidden">
+        <div class="hud-top">
+            <div class="hud-panel">
+                <div class="label">💰 Гроші</div>
+                <div class="value" id="money">0 ₴</div>
+            </div>
+            <div class="hud-panel" id="mode-switch">
+                <button class="btn secondary" style="padding: 8px 15px; font-size: 0.9em; min-width: auto;" onclick="exitToMenu()">✕ Вийти</button>
+            </div>
+            <div class="hud-panel">
+                <div class="label">🚕 Категорія</div>
+                <div class="value" id="category">Економ</div>
+            </div>
+        </div>
+        
+        <div id="objective">
+            <span id="objective-text">Заберіть пасажира! 📍</span>
+        </div>
+        
+        <div class="hud-bottom">
+            <div id="joystick-container">
+                <div id="joystick-base"></div>
+                <div id="joystick-knob"></div>
+            </div>
+            
+            <div class="hud-panel" style="pointer-events: auto;">
+                <div class="label">Швидкість</div>
+                <div class="value" id="speed">0 км/г</div>
+            </div>
+            
+            <div class="action-buttons">
+                <button class="action-btn pickup" id="pickup-btn" onclick="handleAction()">📍</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Toast -->
+    <div id="toast"></div>
+    
+    <!-- Three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    
+    <script>
+        // ===== Game State =====
+        const CATEGORIES = {
+            econom: { name: 'Економ', color: 0x94a3b8, maxSpeed: 25, earnings: 1.0, icon: '🚙' },
+            comfort: { name: 'Комфорт', color: 0x3b82f6, maxSpeed: 35, earnings: 1.5, icon: '🚗' },
+            business: { name: 'Бізнес', color: 0x1e3a5f, maxSpeed: 45, earnings: 2.0, icon: '🚘' },
+            lux: { name: 'Люкс', color: 0x0f0f0f, maxSpeed: 55, earnings: 3.0, icon: '🏎️' }
+        };
+        
+        const game = {
+            mode: 'driver', // 'driver' or 'passenger'
+            category: 'econom',
+            money: 0,
+            state: 'menu', // 'menu', 'driving', 'hasPassenger', 'riding'
+            currentPassenger: null,
+            destination: null,
+            speed: 0,
+            heading: 0
+        };
+        
+        // ===== Three.js Setup =====
+        let scene, camera, renderer, taxi;
+        let snowParticles;
+        let passengerMarker, destinationMarker;
+        const keys = {};
+        const cityBounds = 200;
+        
+        function initThree() {
+            const container = document.getElementById('canvas-container');
+            
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x1a1a2e);
+            scene.fog = new THREE.Fog(0x1a1a2e, 100, 400);
+            
+            camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.set(0, 30, 50);
+            
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.shadowMap.enabled = true;
+            container.appendChild(renderer.domElement);
+            
+            // Lights
+            const ambientLight = new THREE.AmbientLight(0x404060, 1.5);
+            scene.add(ambientLight);
+            
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 1);
+            directionalLight.position.set(50, 100, 50);
+            directionalLight.castShadow = true;
+            directionalLight.shadow.mapSize.width = 2048;
+            directionalLight.shadow.mapSize.height = 2048;
+            directionalLight.shadow.camera.left = -150;
+            directionalLight.shadow.camera.right = 150;
+            directionalLight.shadow.camera.top = 150;
+            directionalLight.shadow.camera.bottom = -150;
+            scene.add(directionalLight);
+            
+            // Winter hemisphere light
+            const hemiLight = new THREE.HemisphereLight(0xb0c4de, 0xffffff, 0.6);
+            scene.add(hemiLight);
+            
+            createCity();
+            createTaxi();
+            createSnow();
+            createMarkers();
+            
+            window.addEventListener('resize', onWindowResize);
+            animate();
+        }
+        
+        function createCity() {
+            // Snow-covered ground
+            const groundGeometry = new THREE.PlaneGeometry(800, 800);
+            const groundMaterial = new THREE.MeshLambertMaterial({ color: 0xe8f0f8 });
+            const ground = new THREE.Mesh(groundGeometry, groundMaterial);
+            ground.rotation.x = -Math.PI / 2;
+            ground.receiveShadow = true;
+            scene.add(ground);
+            
+            // Roads grid
+            const roadMaterial = new THREE.MeshLambertMaterial({ color: 0x2a2a3a });
+            const roadWidth = 12;
+            const blockSize = 60;
+            
+            for (let i = -3; i <= 3; i++) {
+                // Horizontal roads
+                const hRoad = new THREE.Mesh(
+                    new THREE.PlaneGeometry(800, roadWidth),
+                    roadMaterial
+                );
+                hRoad.rotation.x = -Math.PI / 2;
+                hRoad.position.set(0, 0.1, i * blockSize);
+                scene.add(hRoad);
+                
+                // Vertical roads
+                const vRoad = new THREE.Mesh(
+                    new THREE.PlaneGeometry(roadWidth, 800),
+                    roadMaterial
+                );
+                vRoad.rotation.x = -Math.PI / 2;
+                vRoad.position.set(i * blockSize, 0.1, 0);
+                scene.add(vRoad);
+            }
+            
+            // Buildings
+            const buildingColors = [0x4a5568, 0x2d3748, 0x1a202c, 0x718096, 0x4a90d9];
+            const windowColor = 0xffd700;
+            
+            for (let x = -3; x <= 3; x++) {
+                for (let z = -3; z <= 3; z++) {
+                    if (Math.abs(x) < 1 && Math.abs(z) < 1) continue; // Skip center
+                    
+                    const numBuildings = 1 + Math.floor(Math.random() * 3);
+                    for (let b = 0; b < numBuildings; b++) {
+                        const w = 15 + Math.random() * 15;
+                        const d = 15 + Math.random() * 15;
+                        const h = 20 + Math.random() * 60;
+                        
+                        const offsetX = (Math.random() - 0.5) * 30;
+                        const offsetZ = (Math.random() - 0.5) * 30;
+                        
+                        const buildingGeo = new THREE.BoxGeometry(w, h, d);
+                        const buildingMat = new THREE.MeshLambertMaterial({
+                            color: buildingColors[Math.floor(Math.random() * buildingColors.length)]
+                        });
+                        const building = new THREE.Mesh(buildingGeo, buildingMat);
+                        building.position.set(x * blockSize + offsetX, h / 2, z * blockSize + offsetZ);
+                        building.castShadow = true;
+                        building.receiveShadow = true;
+                        scene.add(building);
+                        
+                        // Snow on roof
+                        const snowGeo = new THREE.BoxGeometry(w + 1, 2, d + 1);
+                        const snowMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+                        const snowRoof = new THREE.Mesh(snowGeo, snowMat);
+                        snowRoof.position.set(building.position.x, h + 1, building.position.z);
+                        scene.add(snowRoof);
+                        
+                        // Windows (simplified as emissive strips)
+                        const windowsGeo = new THREE.BoxGeometry(w * 0.8, h * 0.7, 0.5);
+                        const windowsMat = new THREE.MeshBasicMaterial({ color: windowColor });
+                        const windows = new THREE.Mesh(windowsGeo, windowsMat);
+                        windows.position.set(building.position.x, h / 2, building.position.z + d / 2 + 0.3);
+                        scene.add(windows);
+                    }
+                }
+            }
+            
+            // Street lights
+            for (let i = -2; i <= 2; i++) {
+                for (let j = -2; j <= 2; j++) {
+                    if (Math.random() > 0.3) continue;
+                    const poleGeo = new THREE.CylinderGeometry(0.3, 0.3, 15);
+                    const poleMat = new THREE.MeshLambertMaterial({ color: 0x333333 });
+                    const pole = new THREE.Mesh(poleGeo, poleMat);
+                    pole.position.set(i * blockSize + 8, 7.5, j * blockSize + 8);
+                    scene.add(pole);
+                    
+                    const lightGeo = new THREE.SphereGeometry(1, 8, 8);
+                    const lightMat = new THREE.MeshBasicMaterial({ color: 0xffaa00 });
+                    const light = new THREE.Mesh(lightGeo, lightMat);
+                    light.position.set(i * blockSize + 8, 15, j * blockSize + 8);
+                    scene.add(light);
+                }
+            }
+        }
+        
+        function createTaxi() {
+            taxi = new THREE.Group();
+            
+            // Car body
+            const bodyGeo = new THREE.BoxGeometry(4, 1.5, 8);
+            const bodyMat = new THREE.MeshLambertMaterial({ color: CATEGORIES[game.category].color });
+            const body = new THREE.Mesh(bodyGeo, bodyMat);
+            body.position.y = 1;
+            body.castShadow = true;
+            taxi.add(body);
+            
+            // Cabin
+            const cabinGeo = new THREE.BoxGeometry(3.5, 1.2, 4);
+            const cabinMat = new THREE.MeshLambertMaterial({ color: 0x1a1a2e });
+            const cabin = new THREE.Mesh(cabinGeo, cabinMat);
+            cabin.position.set(0, 2.3, -0.5);
+            cabin.castShadow = true;
+            taxi.add(cabin);
+            
+            // Windows
+            const windowGeo = new THREE.BoxGeometry(3.6, 0.8, 3.8);
+            const windowMat = new THREE.MeshLambertMaterial({ color: 0x87ceeb, transparent: true, opacity: 0.5 });
+            const windows = new THREE.Mesh(windowGeo, windowMat);
+            windows.position.set(0, 2.3, -0.5);
+            taxi.add(windows);
+            
+            // Taxi sign on roof
+            const signGeo = new THREE.BoxGeometry(1.5, 0.5, 0.8);
+            const signMat = new THREE.MeshBasicMaterial({ color: 0xffd700 });
+            const sign = new THREE.Mesh(signGeo, signMat);
+            sign.position.set(0, 3.2, -0.5);
+            taxi.add(sign);
+            
+            // Wheels
+            const wheelGeo = new THREE.CylinderGeometry(0.7, 0.7, 0.5, 16);
+            const wheelMat = new THREE.MeshLambertMaterial({ color: 0x1a1a1a });
+            
+            const wheelPositions = [
+                [-2, 0.7, 2.5], [2, 0.7, 2.5],
+                [-2, 0.7, -2.5], [2, 0.7, -2.5]
+            ];
+            
+            window.taxiWheels = [];
+            wheelPositions.forEach(pos => {
+                const wheel = new THREE.Mesh(wheelGeo, wheelMat);
+                wheel.rotation.z = Math.PI / 2;
+                wheel.position.set(...pos);
+                wheel.castShadow = true;
+                taxi.add(wheel);
+                window.taxiWheels.push(wheel);
+            });
+            
+            taxi.position.set(0, 0, 0);
+            scene.add(taxi);
+            
+            // Headlights
+            const headlightGeo = new THREE.SphereGeometry(0.3, 8, 8);
+            const headlightMat = new THREE.MeshBasicMaterial({ color: 0xffffaa });
+            
+            [-1.2, 1.2].forEach(x => {
+                const light = new THREE.Mesh(headlightGeo, headlightMat);
+                light.position.set(x, 1, 4.1);
+                taxi.add(light);
+            });
+        }
+        
+        function createSnow() {
+            const snowCount = 2000;
+            const snowGeo = new THREE.BufferGeometry();
+            const snowPositions = new Float32Array(snowCount * 3);
+            const snowSpeeds = new Float32Array(snowCount);
+            
+            for (let i = 0; i < snowCount; i++) {
+                snowPositions[i * 3] = (Math.random() - 0.5) * 400;
+                snowPositions[i * 3 + 1] = Math.random() * 100;
+                snowPositions[i * 3 + 2] = (Math.random() - 0.5) * 400;
+                snowSpeeds[i] = 0.5 + Math.random() * 1.5;
+            }
+            
+            snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPositions, 3));
+            
+            const snowMat = new THREE.PointsMaterial({
+                color: 0xffffff,
+                size: 0.5,
+                transparent: true,
+                opacity: 0.8
+            });
+            
+            snowParticles = new THREE.Points(snowGeo, snowMat);
+            snowParticles.userData.speeds = snowSpeeds;
+            scene.add(snowParticles);
+        }
+        
+        function createMarkers() {
+            // Passenger pickup marker
+            const markerGeo = new THREE.CylinderGeometry(2, 2, 0.2, 32);
+            const markerMat = new THREE.MeshBasicMaterial({ color: 0x48bb78, transparent: true, opacity: 0.6 });
+            passengerMarker = new THREE.Mesh(markerGeo, markerMat);
+            passengerMarker.position.set(60, 0.2, 60);
+            scene.add(passengerMarker);
+            
+            // Destination marker
+            const destGeo = new THREE.CylinderGeometry(2, 2, 0.2, 32);
+            const destMat = new THREE.MeshBasicMaterial({ color: 0xed8936, transparent: true, opacity: 0.6 });
+            destinationMarker = new THREE.Mesh(destGeo, destMat);
+            destinationMarker.position.set(-60, 0.2, -60);
+            destinationMarker.visible = false;
+            scene.add(destinationMarker);
+        }
+        
+        function updateTaxiColor() {
+            const color = CATEGORIES[game.category].color;
+            taxi.children[0].material.color.setHex(color);
+        }
+        
+        // ===== Input =====
+        let joystickActive = false;
+        let joystickVector = { x: 0, y: 0 };
+        
+        function initControls() {
+            const container = document.getElementById('joystick-container');
+            const knob = document.getElementById('joystick-knob');
+            const base = document.getElementById('joystick-base');
+            
+            let startX, startY;
+            
+            function handleStart(e) {
+                e.preventDefault();
+                joystickActive = true;
+                const rect = base.getBoundingClientRect();
+                startX = rect.left + rect.width / 2;
+                startY = rect.top + rect.height / 2;
+            }
+            
+            function handleMove(e) {
+                if (!joystickActive) return;
+                e.preventDefault();
+                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                
+                let dx = clientX - startX;
+                let dy = clientY - startY;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                const maxDist = 50;
+                
+                if (dist > maxDist) {
+                    dx = dx / dist * maxDist;
+                    dy = dy / dist * maxDist;
+                }
+                
+                knob.style.transform = `translate(${dx}px, ${dy}px)`;
+                joystickVector.x = dx / maxDist;
+                joystickVector.y = dy / maxDist;
+            }
+            
+            function handleEnd(e) {
+                joystickActive = false;
+                knob.style.transform = 'translate(0, 0)';
+                joystickVector.x = 0;
+                joystickVector.y = 0;
+            }
+            
+            container.addEventListener('touchstart', handleStart);
+            container.addEventListener('touchmove', handleMove);
+            container.addEventListener('touchend', handleEnd);
+            container.addEventListener('mousedown', handleStart);
+            document.addEventListener('mousemove', handleMove);
+            document.addEventListener('mouseup', handleEnd);
+        }
+        
+        window.addEventListener('keydown', e => keys[e.key] = true);
+        window.addEventListener('keyup', e => keys[e.key] = false);
+        
+        // ===== Game Logic =====
+        function showMainMenu() {
+            document.getElementById('main-menu').classList.remove('hidden');
+            document.getElementById('category-select').classList.add('hidden');
+            document.getElementById('hud').classList.add('hidden');
+            game.state = 'menu';
+        }
+        
+        function showCategorySelect(mode) {
+            game.mode = mode;
+            document.getElementById('main-menu').classList.add('hidden');
+            document.getElementById('category-select').classList.remove('hidden');
+            document.getElementById('mode-label').textContent = 
+                mode === 'driver' ? '🚗 Режим водія' : '🧍 Режим пасажира';
+        }
+        
+        function selectCategory(cat) {
+            game.category = cat;
+            document.querySelectorAll('.category-card').forEach(card => {
+                card.classList.remove('selected');
+            });
+            document.querySelector(`[data-category="${cat}"]`).classList.add('selected');
+        }
+        
+        function startGame() {
+            document.getElementById('category-select').classList.add('hidden');
+            document.getElementById('hud').classList.remove('hidden');
+            
+            game.state = 'driving';
+            game.money = 0;
+            
+            updateTaxiColor();
+            updateHUD();
+            
+            if (game.mode === 'driver') {
+                showToast('Заберіть пасажира на зеленій мітці! 📍');
+                setObjective('Заберіть пасажира! 📍');
+                passengerMarker.visible = true;
+                destinationMarker.visible = false;
+            } else {
+                showToast('Вас забере таксі! 🚕');
+                setObjective('Чекайте таксі...');
+                passengerMarker.visible = false;
+                destinationMarker.visible = false;
+            }
+        }
+        
+        function exitToMenu() {
+            game.state = 'menu';
+            document.getElementById('hud').classList.add('hidden');
+            showMainMenu();
+        }
+        
+        function handleAction() {
+            if (game.state === 'driving' && game.mode === 'driver') {
+                // Check if near passenger
+                const dist = taxi.position.distanceTo(passengerMarker.position);
+                if (dist < 10) {
+                    game.state = 'hasPassenger';
+                    game.currentPassenger = { name: 'Пасажир' };
+                    passengerMarker.visible = false;
+                    destinationMarker.visible = true;
+                    destinationMarker.position.set(
+                        (Math.random() - 0.5) * 300,
+                        0.2,
+                        (Math.random() - 0.5) * 300
+                    );
+                    showToast('Пасажира забрано! Везіть на помаранчеву мітку! 🧍➡️📍');
+                    setObjective('Везіть пасажира на <span class="highlight">помаранчеву мітку</span>! 📍');
+                } else {
+                    showToast('Немає пасажира поруч! Під’їдьте до зеленої мітки.');
+                }
+            } else if (game.state === 'hasPassenger' && game.mode === 'driver') {
+                const dist = taxi.position.distanceTo(destinationMarker.position);
+                if (dist < 10) {
+                    const fare = Math.floor(50 + Math.random() * 100) * CATEGORIES[game.category].earnings;
+                    game.money += fare;
+                    game.state = 'driving';
+                    game.currentPassenger = null;
+                    destinationMarker.visible = false;
+                    passengerMarker.visible = true;
+                    passengerMarker.position.set(
+                        (Math.random() - 0.5) * 300,
+                        0.2,
+                        (Math.random() - 0.5) * 300
+                    );
+                    showToast(`Поїздка завершена! +${Math.floor(fare)} ₴ 💰`);
+                    setObjective('Заберіть наступного пасажира! 📍');
+                    updateHUD();
+                } else {
+                    showToast('Ще не на місці призначення!');
+                }
+            }
+        }
+        
+        function setObjective(text) {
+            document.getElementById('objective-text').innerHTML = text;
+        }
+        
+        function updateHUD() {
+            document.getElementById('money').textContent = `${Math.floor(game.money)} ₴`;
+            document.getElementById('category').textContent = CATEGORIES[game.category].name;
+        }
+        
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+        
+        // ===== Animation Loop =====
+        let lastTime = 0;
+        
+        function animate(currentTime) {
+            requestAnimationFrame(animate);
+            
+            const delta = (currentTime - lastTime) / 1000;
+            lastTime = currentTime;
+            
+            if (game.state === 'menu') {
+                // Slow camera orbit in menu
+                const time = currentTime * 0.0005;
+                camera.position.x = Math.sin(time) * 80;
+                camera.position.z = Math.cos(time) * 80;
+                camera.position.y = 40;
+                camera.lookAt(0, 0, 0);
+            } else {
+                updateGame(delta);
+            }
+            
+            updateSnow(delta);
+            renderer.render(scene, camera);
+        }
+        
+        function updateGame(delta) {
+            const cat = CATEGORIES[game.category];
+            
+            // Steering
+            let steerInput = joystickVector.x;
+            let throttleInput = -joystickVector.y;
+            
+            // Keyboard support
+            if (keys['ArrowLeft'] || keys['a']) steerInput -= 1;
+            if (keys['ArrowRight'] || keys['d']) steerInput += 1;
+            if (keys['ArrowUp'] || keys['w']) throttleInput += 1;
+            if (keys['ArrowDown'] || keys['s']) throttleInput -= 0.5;
+            
+            steerInput = Math.max(-1, Math.min(1, steerInput));
+            throttleInput = Math.max(-1, Math.min(1, throttleInput));
+            
+            // Update speed
+            const targetSpeed = throttleInput * cat.maxSpeed;
+            game.speed += (targetSpeed - game.speed) * delta * 2;
+            game.speed = Math.max(-cat.maxSpeed * 0.3, Math.min(cat.maxSpeed, game.speed));
+            
+            // Update heading
+            if (Math.abs(game.speed) > 1) {
+                game.heading -= steerInput * delta * 2 * (game.speed / cat.maxSpeed);
+            }
+            
+            // Update taxi position
+            taxi.rotation.y = game.heading;
+            taxi.position.x += Math.sin(game.heading) * game.speed * delta;
+            taxi.position.z += Math.cos(game.heading) * game.speed * delta;
+            
+            // Clamp to city bounds
+            taxi.position.x = Math.max(-cityBounds, Math.min(cityBounds, taxi.position.x));
+            taxi.position.z = Math.max(-cityBounds, Math.min(cityBounds, taxi.position.z));
+            
+            // Wheel rotation
+            if (window.taxiWheels) {
+                window.taxiWheels.forEach(w => w.rotation.x += game.speed * delta * 2);
+            }
+            
+            // Camera follow
+            const camOffset = new THREE.Vector3(
+                Math.sin(game.heading) * -15,
+                10,
+                Math.cos(game.heading) * -15
+            );
+            camera.position.lerp(
+                new THREE.Vector3(
+                    taxi.position.x + camOffset.x,
+                    camOffset.y,
+                    taxi.position.z + camOffset.z
+                ),
+                delta * 3
+            );
+            camera.lookAt(taxi.position.x, 2, taxi.position.z);
+            
+            // Update speed display
+            document.getElementById('speed').textContent = `${Math.abs(Math.round(game.speed * 3.6))} км/г`;
+            
+            // Marker animation
+            const pulse = 1 + Math.sin(Date.now() * 0.005) * 0.2;
+            if (passengerMarker.visible) passengerMarker.scale.set(pulse, 1, pulse);
+            if (destinationMarker.visible) destinationMarker.scale.set(pulse, 1, pulse);
+        }
+        
+        function updateSnow(delta) {
+            const positions = snowParticles.geometry.attributes.position.array;
+            const speeds = snowParticles.userData.speeds;
+            
+            for (let i = 0; i < speeds.length; i++) {
+                positions[i * 3 + 1] -= speeds[i] * delta * 10;
+                positions[i * 3] += Math.sin(Date.now() * 0.001 + i) * delta * 2;
+                
+                if (positions[i * 3 + 1] < 0) {
+                    positions[i * 3 + 1] = 100;
+                    positions[i * 3] = (Math.random() - 0.5) * 400;
+                    positions[i * 3 + 2] = (Math.random() - 0.5) * 400;
+                }
+            }
+            snowParticles.geometry.attributes.position.needsUpdate = true;
+        }
+        
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+        
+        // ===== Init =====
+        window.addEventListener('load', () => {
+            initThree();
+            initControls();
+            setTimeout(() => {
+                document.getElementById('loading').classList.add('hidden');
+            }, 500);
+        });
+    </script>
+</body>
+</html>
