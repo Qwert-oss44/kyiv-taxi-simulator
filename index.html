@@ -14,7 +14,7 @@
         body {
             font-family: 'Segoe UI', Tahoma, sans-serif;
             overflow: hidden;
-            background: #1a1a2e;
+            background: #0a0a1a;
             color: #fff;
             user-select: none;
         }
@@ -28,7 +28,7 @@
         canvas {
             display: block;
         }
-        
+
         /* ===== UI Overlays ===== */
         .overlay {
             position: fixed;
@@ -40,14 +40,14 @@
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            background: linear-gradient(135deg, rgba(26,26,46,0.95) 0%, rgba(22,33,62,0.95) 100%);
+            background: linear-gradient(135deg, rgba(10,10,26,0.96) 0%, rgba(22,33,62,0.96) 100%);
             z-index: 100;
             padding: 20px;
         }
         .overlay.hidden {
             display: none;
         }
-        
+
         .title {
             font-size: 2.5em;
             font-weight: bold;
@@ -61,7 +61,7 @@
             margin-bottom: 30px;
             text-align: center;
         }
-        
+
         .btn {
             background: linear-gradient(135deg, #4a90d9 0%, #357abd 100%);
             border: none;
@@ -88,13 +88,7 @@
         .btn.success {
             background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
         }
-        .btn.warning {
-            background: linear-gradient(135deg, #ed8936 0%, #dd6b20 100%);
-        }
-        .btn.danger {
-            background: linear-gradient(135deg, #f56565 0%, #e53e3e 100%);
-        }
-        
+
         /* ===== Category Cards ===== */
         .categories {
             display: flex;
@@ -138,7 +132,7 @@
             border-radius: 4px;
             margin: 10px auto;
         }
-        
+
         /* ===== HUD ===== */
         #hud {
             position: fixed;
@@ -178,7 +172,7 @@
         #money { color: #48bb78; }
         #category { color: #ffd700; }
         #speed { color: #4a90d9; }
-        
+
         .hud-bottom {
             position: absolute;
             bottom: 20px;
@@ -189,7 +183,20 @@
             align-items: flex-end;
             padding: 0 20px;
         }
-        
+
+        /* ===== Minimap ===== */
+        #minimap {
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 130px;
+            height: 130px;
+            background: rgba(5,5,15,0.75);
+            border: 2px solid rgba(255,255,255,0.25);
+            border-radius: 12px;
+        }
+
         /* ===== Joystick ===== */
         #joystick-container {
             position: relative;
@@ -216,7 +223,7 @@
             left: 35px;
             transition: transform 0.05s;
         }
-        
+
         /* ===== Action Buttons ===== */
         .action-buttons {
             display: flex;
@@ -246,11 +253,7 @@
             background: rgba(72,187,120,0.5);
             border-color: #48bb78;
         }
-        .action-btn.dropoff {
-            background: rgba(237,137,54,0.5);
-            border-color: #ed8936;
-        }
-        
+
         /* ===== Objective ===== */
         #objective {
             position: absolute;
@@ -268,7 +271,7 @@
             color: #ffd700;
             font-weight: bold;
         }
-        
+
         /* ===== Message Toast ===== */
         #toast {
             position: fixed;
@@ -284,19 +287,12 @@
             opacity: 0;
             transition: opacity 0.3s;
             pointer-events: none;
+            max-width: 85%;
         }
         #toast.show {
             opacity: 1;
         }
-        
-        /* ===== Mode Switch ===== */
-        #mode-switch {
-            position: absolute;
-            top: 15px;
-            right: 15px;
-            pointer-events: auto;
-        }
-        
+
         /* ===== Loading ===== */
         #loading {
             position: fixed;
@@ -304,7 +300,7 @@
             left: 0;
             width: 100%;
             height: 100%;
-            background: #1a1a2e;
+            background: #0a0a1a;
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -333,27 +329,27 @@
 </head>
 <body>
     <div id="canvas-container"></div>
-    
+
     <!-- Loading -->
     <div id="loading">
         <div class="spinner"></div>
-        <p>Завантаження Києва... ❄️</p>
+        <p>Завантаження нічного Києва... ❄️</p>
     </div>
-    
+
     <!-- Main Menu -->
     <div id="main-menu" class="overlay">
         <div class="title">🚕 Київ Таксі Симулятор</div>
-        <div class="subtitle">Зимова 3D пригода містом ❄️</div>
-        
+        <div class="subtitle">Зимова нічна 3D пригода містом ❄️🌃</div>
+
         <button class="btn" onclick="showCategorySelect('driver')">🚗 Режим Водія</button>
         <button class="btn secondary" onclick="showCategorySelect('passenger')">🧍 Режим Пасажира</button>
     </div>
-    
+
     <!-- Category Selection -->
     <div id="category-select" class="overlay hidden">
         <div class="title">Оберіть категорію таксі</div>
         <div class="subtitle" id="mode-label">Режим водія</div>
-        
+
         <div class="categories">
             <div class="category-card selected" data-category="econom" onclick="selectCategory('econom')">
                 <div class="icon">🚙</div>
@@ -380,11 +376,11 @@
                 <div class="stats">Швидкість: ★★★★★<br>Заробіток: ★★★★</div>
             </div>
         </div>
-        
+
         <button class="btn success" onclick="startGame()">Почати гру! ▶️</button>
         <button class="btn secondary" onclick="showMainMenu()">Назад</button>
     </div>
-    
+
     <!-- HUD -->
     <div id="hud" class="hidden">
         <div class="hud-top">
@@ -392,163 +388,236 @@
                 <div class="label">💰 Гроші</div>
                 <div class="value" id="money">0 ₴</div>
             </div>
-            <div class="hud-panel" id="mode-switch">
-                <button class="btn secondary" style="padding: 8px 15px; font-size: 0.9em; min-width: auto;" onclick="exitToMenu()">✕ Вийти</button>
+            <div class="hud-panel">
+                <button class="btn secondary" style="padding: 8px 15px; font-size: 0.9em; min-width: auto; pointer-events: auto;" onclick="exitToMenu()">✕ Вийти</button>
             </div>
             <div class="hud-panel">
                 <div class="label">🚕 Категорія</div>
                 <div class="value" id="category">Економ</div>
             </div>
         </div>
-        
+
         <div id="objective">
             <span id="objective-text">Заберіть пасажира! 📍</span>
         </div>
-        
+
+        <canvas id="minimap" width="130" height="130"></canvas>
+
         <div class="hud-bottom">
             <div id="joystick-container">
                 <div id="joystick-base"></div>
                 <div id="joystick-knob"></div>
             </div>
-            
-            <div class="hud-panel" style="pointer-events: auto;">
+
+            <div class="hud-panel">
                 <div class="label">Швидкість</div>
                 <div class="value" id="speed">0 км/г</div>
             </div>
-            
+
             <div class="action-buttons">
                 <button class="action-btn pickup" id="pickup-btn" onclick="handleAction()">📍</button>
             </div>
         </div>
     </div>
-    
+
     <!-- Toast -->
     <div id="toast"></div>
-    
+
     <!-- Three.js -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    
+
     <script>
         // ===== Game State =====
         const CATEGORIES = {
             econom: { name: 'Економ', color: 0x94a3b8, maxSpeed: 25, earnings: 1.0, icon: '🚙' },
             comfort: { name: 'Комфорт', color: 0x3b82f6, maxSpeed: 35, earnings: 1.5, icon: '🚗' },
             business: { name: 'Бізнес', color: 0x1e3a5f, maxSpeed: 45, earnings: 2.0, icon: '🚘' },
-            lux: { name: 'Люкс', color: 0x0f0f0f, maxSpeed: 55, earnings: 3.0, icon: '🏎️' }
+            lux: { name: 'Люкс', color: 0x111111, maxSpeed: 55, earnings: 3.0, icon: '🏎️' }
         };
-        
+
         const game = {
-            mode: 'driver', // 'driver' or 'passenger'
+            mode: 'driver',
             category: 'econom',
             money: 0,
-            state: 'menu', // 'menu', 'driving', 'hasPassenger', 'riding'
+            state: 'menu',
             currentPassenger: null,
-            destination: null,
             speed: 0,
-            heading: 0
+            heading: 0,
+            tripStart: null
         };
-        
-        // ===== Three.js Setup =====
+
+        // ===== Three.js Globals =====
         let scene, camera, renderer, taxi;
-        let snowParticles;
-        let passengerMarker, destinationMarker;
+        let snowParticles, stars;
+        let passengerMarker, destinationMarker, passengerPerson;
+        let taxiWheels = [];
+        let brakeLightMats = [];
+        let pedestrians = [];
+        let aiCars = [];
+        let trafficLightMats = [];
+        let minimapCtx;
         const keys = {};
         const cityBounds = 200;
-        
+        const blockSize = 60;
+        const roadWidth = 12;
+        const traffic = { mode: 'green', timer: 0 };
+
+        // ===== Initialization =====
         function initThree() {
             const container = document.getElementById('canvas-container');
-            
+
             scene = new THREE.Scene();
-            scene.background = new THREE.Color(0x1a1a2e);
-            scene.fog = new THREE.Fog(0x1a1a2e, 100, 400);
-            
+            scene.background = new THREE.Color(0x0a0a1a);
+            scene.fog = new THREE.Fog(0x0a0a1a, 120, 450);
+
             camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
             camera.position.set(0, 30, 50);
-            
+
             renderer = new THREE.WebGLRenderer({ antialias: true });
             renderer.setSize(window.innerWidth, window.innerHeight);
             renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
             container.appendChild(renderer.domElement);
-            
-            // Lights
-            const ambientLight = new THREE.AmbientLight(0x404060, 1.5);
+
+            // ===== Night Lighting =====
+            const ambientLight = new THREE.AmbientLight(0x405070, 0.75);
             scene.add(ambientLight);
-            
-            const directionalLight = new THREE.DirectionalLight(0xffffff, 1);
-            directionalLight.position.set(50, 100, 50);
-            directionalLight.castShadow = true;
-            directionalLight.shadow.mapSize.width = 2048;
-            directionalLight.shadow.mapSize.height = 2048;
-            directionalLight.shadow.camera.left = -150;
-            directionalLight.shadow.camera.right = 150;
-            directionalLight.shadow.camera.top = 150;
-            directionalLight.shadow.camera.bottom = -150;
-            scene.add(directionalLight);
-            
-            // Winter hemisphere light
-            const hemiLight = new THREE.HemisphereLight(0xb0c4de, 0xffffff, 0.6);
+
+            const hemiLight = new THREE.HemisphereLight(0x304060, 0x101018, 0.5);
             scene.add(hemiLight);
-            
+
+            // Moon light (directional, casts shadows)
+            const moonLight = new THREE.DirectionalLight(0x8fa8d8, 0.55);
+            moonLight.position.set(-100, 150, -80);
+            moonLight.castShadow = true;
+            moonLight.shadow.mapSize.width = 2048;
+            moonLight.shadow.mapSize.height = 2048;
+            moonLight.shadow.camera.left = -150;
+            moonLight.shadow.camera.right = 150;
+            moonLight.shadow.camera.top = 150;
+            moonLight.shadow.camera.bottom = -150;
+            scene.add(moonLight);
+
+            createSky();
             createCity();
+            createStreetLampLights();
+            createTrafficLights();
+            createPedestrians();
+            createAICars();
             createTaxi();
             createSnow();
             createMarkers();
-            
+
+            minimapCtx = document.getElementById('minimap').getContext('2d');
+
             window.addEventListener('resize', onWindowResize);
-            animate();
+            animate(0);
         }
-        
+
+        // ===== Sky: stars + moon =====
+        function createSky() {
+            const starCount = 1500;
+            const starGeo = new THREE.BufferGeometry();
+            const starPos = new Float32Array(starCount * 3);
+            for (let i = 0; i < starCount; i++) {
+                const theta = Math.random() * Math.PI * 2;
+                const y = 60 + Math.random() * 350;
+                const r = 380 + Math.random() * 100;
+                starPos[i * 3] = Math.cos(theta) * r;
+                starPos[i * 3 + 1] = y;
+                starPos[i * 3 + 2] = Math.sin(theta) * r;
+            }
+            starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+            const starMat = new THREE.PointsMaterial({ color: 0xffffff, size: 1.6, transparent: true, opacity: 0.9 });
+            stars = new THREE.Points(starGeo, starMat);
+            scene.add(stars);
+
+            // Moon
+            const moonGeo = new THREE.SphereGeometry(14, 24, 24);
+            const moonMat = new THREE.MeshBasicMaterial({ color: 0xf0f0e0 });
+            const moon = new THREE.Mesh(moonGeo, moonMat);
+            moon.position.set(-250, 200, -300);
+            scene.add(moon);
+
+            const glowGeo = new THREE.SphereGeometry(22, 24, 24);
+            const glowMat = new THREE.MeshBasicMaterial({ color: 0xf0f0e0, transparent: true, opacity: 0.12 });
+            const glow = new THREE.Mesh(glowGeo, glowMat);
+            glow.position.copy(moon.position);
+            scene.add(glow);
+        }
+
+        // ===== City =====
         function createCity() {
-            // Snow-covered ground
-            const groundGeometry = new THREE.PlaneGeometry(800, 800);
-            const groundMaterial = new THREE.MeshLambertMaterial({ color: 0xe8f0f8 });
-            const ground = new THREE.Mesh(groundGeometry, groundMaterial);
+            // Snow-covered ground (night tint)
+            const groundGeo = new THREE.PlaneGeometry(800, 800);
+            const groundMat = new THREE.MeshLambertMaterial({ color: 0x9aa7bd });
+            const ground = new THREE.Mesh(groundGeo, groundMat);
             ground.rotation.x = -Math.PI / 2;
             ground.receiveShadow = true;
             scene.add(ground);
-            
-            // Roads grid
-            const roadMaterial = new THREE.MeshLambertMaterial({ color: 0x2a2a3a });
-            const roadWidth = 12;
-            const blockSize = 60;
-            
+
+            const roadMat = new THREE.MeshLambertMaterial({ color: 0x14141f });
+            const sidewalkMat = new THREE.MeshLambertMaterial({ color: 0x5a6478 });
+
             for (let i = -3; i <= 3; i++) {
-                // Horizontal roads
-                const hRoad = new THREE.Mesh(
-                    new THREE.PlaneGeometry(800, roadWidth),
-                    roadMaterial
-                );
+                // Horizontal road + sidewalks
+                const hRoad = new THREE.Mesh(new THREE.PlaneGeometry(800, roadWidth), roadMat);
                 hRoad.rotation.x = -Math.PI / 2;
                 hRoad.position.set(0, 0.1, i * blockSize);
                 scene.add(hRoad);
-                
-                // Vertical roads
-                const vRoad = new THREE.Mesh(
-                    new THREE.PlaneGeometry(roadWidth, 800),
-                    roadMaterial
-                );
+
+                [-1, 1].forEach(side => {
+                    const sw = new THREE.Mesh(new THREE.PlaneGeometry(800, 4), sidewalkMat);
+                    sw.rotation.x = -Math.PI / 2;
+                    sw.position.set(0, 0.12, i * blockSize + side * (roadWidth / 2 + 2));
+                    scene.add(sw);
+                });
+
+                // Vertical road + sidewalks
+                const vRoad = new THREE.Mesh(new THREE.PlaneGeometry(roadWidth, 800), roadMat);
                 vRoad.rotation.x = -Math.PI / 2;
                 vRoad.position.set(i * blockSize, 0.1, 0);
                 scene.add(vRoad);
+
+                [-1, 1].forEach(side => {
+                    const sw = new THREE.Mesh(new THREE.PlaneGeometry(4, 800), sidewalkMat);
+                    sw.rotation.x = -Math.PI / 2;
+                    sw.position.set(i * blockSize + side * (roadWidth / 2 + 2), 0.12, 0);
+                    scene.add(sw);
+                });
             }
-            
+
+            // Road center dashes
+            const dashMat = new THREE.MeshBasicMaterial({ color: 0x888855 });
+            for (let i = -3; i <= 3; i++) {
+                for (let d = -380; d < 380; d += 16) {
+                    const dashH = new THREE.Mesh(new THREE.PlaneGeometry(6, 0.6), dashMat);
+                    dashH.rotation.x = -Math.PI / 2;
+                    dashH.position.set(d, 0.15, i * blockSize);
+                    scene.add(dashH);
+                    const dashV = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 6), dashMat);
+                    dashV.rotation.x = -Math.PI / 2;
+                    dashV.position.set(i * blockSize, 0.15, d);
+                    scene.add(dashV);
+                }
+            }
+
             // Buildings
-            const buildingColors = [0x4a5568, 0x2d3748, 0x1a202c, 0x718096, 0x4a90d9];
-            const windowColor = 0xffd700;
-            
+            const buildingColors = [0x2a3242, 0x1f2733, 0x353f52, 0x242c3a, 0x303a4d];
+            const windowColors = [0xffd9a0, 0xffe9c0, 0xa8c8ff, 0xffc880];
+
             for (let x = -3; x <= 3; x++) {
                 for (let z = -3; z <= 3; z++) {
-                    if (Math.abs(x) < 1 && Math.abs(z) < 1) continue; // Skip center
-                    
+                    if (Math.abs(x) < 1 && Math.abs(z) < 1) continue;
+
                     const numBuildings = 1 + Math.floor(Math.random() * 3);
                     for (let b = 0; b < numBuildings; b++) {
                         const w = 15 + Math.random() * 15;
                         const d = 15 + Math.random() * 15;
                         const h = 20 + Math.random() * 60;
-                        
                         const offsetX = (Math.random() - 0.5) * 30;
                         const offsetZ = (Math.random() - 0.5) * 30;
-                        
+
                         const buildingGeo = new THREE.BoxGeometry(w, h, d);
                         const buildingMat = new THREE.MeshLambertMaterial({
                             color: buildingColors[Math.floor(Math.random() * buildingColors.length)]
@@ -558,169 +627,574 @@
                         building.castShadow = true;
                         building.receiveShadow = true;
                         scene.add(building);
-                        
+
                         // Snow on roof
-                        const snowGeo = new THREE.BoxGeometry(w + 1, 2, d + 1);
-                        const snowMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
-                        const snowRoof = new THREE.Mesh(snowGeo, snowMat);
+                        const snowRoof = new THREE.Mesh(
+                            new THREE.BoxGeometry(w + 1, 2, d + 1),
+                            new THREE.MeshLambertMaterial({ color: 0xc8d4e8 })
+                        );
                         snowRoof.position.set(building.position.x, h + 1, building.position.z);
                         scene.add(snowRoof);
-                        
-                        // Windows (simplified as emissive strips)
-                        const windowsGeo = new THREE.BoxGeometry(w * 0.8, h * 0.7, 0.5);
-                        const windowsMat = new THREE.MeshBasicMaterial({ color: windowColor });
-                        const windows = new THREE.Mesh(windowsGeo, windowsMat);
+
+                        // Lit windows
+                        const winColor = windowColors[Math.floor(Math.random() * windowColors.length)];
+                        const windows = new THREE.Mesh(
+                            new THREE.BoxGeometry(w * 0.8, h * 0.7, 0.5),
+                            new THREE.MeshBasicMaterial({ color: winColor })
+                        );
                         windows.position.set(building.position.x, h / 2, building.position.z + d / 2 + 0.3);
                         scene.add(windows);
+
+                        const windowsBack = windows.clone();
+                        windowsBack.position.z = building.position.z - d / 2 - 0.3;
+                        scene.add(windowsBack);
                     }
                 }
             }
-            
-            // Street lights
+
+            // Snow-covered trees
+            createTrees();
+
+            // Street lamps (poles + emissive bulbs)
             for (let i = -2; i <= 2; i++) {
                 for (let j = -2; j <= 2; j++) {
-                    if (Math.random() > 0.3) continue;
-                    const poleGeo = new THREE.CylinderGeometry(0.3, 0.3, 15);
-                    const poleMat = new THREE.MeshLambertMaterial({ color: 0x333333 });
-                    const pole = new THREE.Mesh(poleGeo, poleMat);
-                    pole.position.set(i * blockSize + 8, 7.5, j * blockSize + 8);
+                    if (Math.random() > 0.35) continue;
+                    const px = i * blockSize + 8;
+                    const pz = j * blockSize + 8;
+
+                    const pole = new THREE.Mesh(
+                        new THREE.CylinderGeometry(0.3, 0.3, 15),
+                        new THREE.MeshLambertMaterial({ color: 0x222222 })
+                    );
+                    pole.position.set(px, 7.5, pz);
                     scene.add(pole);
-                    
-                    const lightGeo = new THREE.SphereGeometry(1, 8, 8);
-                    const lightMat = new THREE.MeshBasicMaterial({ color: 0xffaa00 });
-                    const light = new THREE.Mesh(lightGeo, lightMat);
-                    light.position.set(i * blockSize + 8, 15, j * blockSize + 8);
-                    scene.add(light);
+
+                    const bulb = new THREE.Mesh(
+                        new THREE.SphereGeometry(1, 8, 8),
+                        new THREE.MeshBasicMaterial({ color: 0xffcc66 })
+                    );
+                    bulb.position.set(px, 15, pz);
+                    scene.add(bulb);
                 }
             }
         }
-        
+
+        function createTrees() {
+            const trunkMat = new THREE.MeshLambertMaterial({ color: 0x3a2a1a });
+            const foliageMat = new THREE.MeshLambertMaterial({ color: 0x1a4a2a });
+            const snowMat = new THREE.MeshLambertMaterial({ color: 0xe8f0f8 });
+
+            for (let i = 0; i < 14; i++) {
+                const bx = Math.floor(Math.random() * 7) - 3;
+                const bz = Math.floor(Math.random() * 7) - 3;
+                if (Math.abs(bx) < 1 && Math.abs(bz) < 1) continue;
+                const x = bx * blockSize + (Math.random() - 0.5) * 40;
+                const z = bz * blockSize + (Math.random() - 0.5) * 40;
+
+                const tree = new THREE.Group();
+
+                const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.5, 3), trunkMat);
+                trunk.position.y = 1.5;
+                trunk.castShadow = true;
+                tree.add(trunk);
+
+                const foliage1 = new THREE.Mesh(new THREE.ConeGeometry(2.6, 5, 8), foliageMat);
+                foliage1.position.y = 5;
+                foliage1.castShadow = true;
+                tree.add(foliage1);
+
+                const foliage2 = new THREE.Mesh(new THREE.ConeGeometry(2, 4, 8), foliageMat);
+                foliage2.position.y = 7.5;
+                tree.add(foliage2);
+
+                const snowCap = new THREE.Mesh(new THREE.ConeGeometry(1.6, 2.5, 8), snowMat);
+                snowCap.position.y = 9.5;
+                tree.add(snowCap);
+
+                tree.position.set(x, 0, z);
+                scene.add(tree);
+            }
+        }
+
+        // A few real point lights near the center for ambience (performance friendly)
+        function createStreetLampLights() {
+            const positions = [[8, 8], [68, 8], [8, 68], [-52, -52]];
+            positions.forEach(([x, z]) => {
+                const pl = new THREE.PointLight(0xffaa55, 0.9, 55, 1);
+                pl.position.set(x, 14, z);
+                scene.add(pl);
+            });
+        }
+
+        // ===== Traffic Lights =====
+        function createTrafficLights() {
+            const poleMat = new THREE.MeshLambertMaterial({ color: 0x222222 });
+
+            for (let i = -1; i <= 1; i++) {
+                for (let j = -1; j <= 1; j++) {
+                    const ix = i * blockSize;
+                    const iz = j * blockSize;
+                    const px = ix + 8;
+                    const pz = iz + 8;
+
+                    const group = new THREE.Group();
+
+                    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 8), poleMat);
+                    pole.position.y = 4;
+                    group.add(pole);
+
+                    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.25, 6), poleMat);
+                    arm.position.set(0, 7.8, -3);
+                    group.add(arm);
+
+                    const box = new THREE.Mesh(
+                        new THREE.BoxGeometry(0.8, 2.6, 0.6),
+                        new THREE.MeshLambertMaterial({ color: 0x111111 })
+                    );
+                    box.position.set(0, 6.4, -5.8);
+                    group.add(box);
+
+                    const mats = {};
+                    [['red', 0xff2222, 0x331111, 7.3], ['yellow', 0xffcc00, 0x332a00, 6.4], ['green', 0x22ff44, 0x113311, 5.5]]
+                        .forEach(([name, on, off, y]) => {
+                            const mat = new THREE.MeshBasicMaterial({ color: off });
+                            const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.28, 8, 8), mat);
+                            bulb.position.set(0, y, -6.15);
+                            group.add(bulb);
+                            mats[name] = { mat, on, off };
+                        });
+
+                    group.position.set(px, 0, pz);
+                    scene.add(group);
+                    trafficLightMats.push(mats);
+                }
+            }
+        }
+
+        function updateTrafficLights(delta) {
+            traffic.timer += delta;
+            if (traffic.mode === 'green' && traffic.timer > 10) {
+                traffic.mode = 'yellow'; traffic.timer = 0;
+            } else if (traffic.mode === 'yellow' && traffic.timer > 2.5) {
+                traffic.mode = 'red'; traffic.timer = 0;
+            } else if (traffic.mode === 'red' && traffic.timer > 10) {
+                traffic.mode = 'green'; traffic.timer = 0;
+            }
+
+            trafficLightMats.forEach(mats => {
+                ['red', 'yellow', 'green'].forEach(color => {
+                    mats[color].mat.color.setHex(traffic.mode === color ? mats[color].on : mats[color].off);
+                });
+            });
+        }
+
+        // ===== Pedestrians =====
+        const COAT_COLORS = [0xc0392b, 0x2980b9, 0x27ae60, 0x8e44ad, 0xd35400, 0x7f8c8d, 0x2c3e50, 0xb03a2e];
+        const SKIN_COLORS = [0xf1c27d, 0xe0ac69, 0xc68642, 0x8d5524];
+        const HAT_COLORS = [0xe74c3c, 0x3498db, 0x2ecc71, 0xf39c12, 0x9b59b6, 0xecf0f1];
+
+        function buildPerson(coatColor) {
+            const person = new THREE.Group();
+            const skin = SKIN_COLORS[Math.floor(Math.random() * SKIN_COLORS.length)];
+            const hatColor = HAT_COLORS[Math.floor(Math.random() * HAT_COLORS.length)];
+
+            const legGeo = new THREE.BoxGeometry(0.5, 1.2, 0.5);
+            legGeo.translate(0, -0.6, 0);
+            const legMat = new THREE.MeshLambertMaterial({ color: 0x22252e });
+
+            const legL = new THREE.Mesh(legGeo, legMat);
+            legL.position.set(-0.35, 1.2, 0);
+            person.add(legL);
+            const legR = new THREE.Mesh(legGeo, legMat);
+            legR.position.set(0.35, 1.2, 0);
+            person.add(legR);
+
+            const body = new THREE.Mesh(
+                new THREE.BoxGeometry(1.2, 1.4, 0.7),
+                new THREE.MeshLambertMaterial({ color: coatColor })
+            );
+            body.position.y = 1.9;
+            body.castShadow = true;
+            person.add(body);
+
+            const armGeo = new THREE.BoxGeometry(0.35, 1.1, 0.35);
+            armGeo.translate(0, -0.55, 0);
+            const armMat = new THREE.MeshLambertMaterial({ color: coatColor });
+
+            const armL = new THREE.Mesh(armGeo, armMat);
+            armL.position.set(-0.8, 2.5, 0);
+            person.add(armL);
+            const armR = new THREE.Mesh(armGeo, armMat);
+            armR.position.set(0.8, 2.5, 0);
+            person.add(armR);
+
+            const head = new THREE.Mesh(
+                new THREE.SphereGeometry(0.45, 12, 12),
+                new THREE.MeshLambertMaterial({ color: skin })
+            );
+            head.position.y = 3;
+            person.add(head);
+
+            // Winter hat
+            const hat = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.48, 0.48, 0.35, 12),
+                new THREE.MeshLambertMaterial({ color: hatColor })
+            );
+            hat.position.y = 3.3;
+            person.add(hat);
+            const pompom = new THREE.Mesh(
+                new THREE.SphereGeometry(0.15, 8, 8),
+                new THREE.MeshLambertMaterial({ color: 0xffffff })
+            );
+            pompom.position.y = 3.55;
+            person.add(pompom);
+
+            person.scale.set(0.85, 0.85, 0.85);
+            person.userData.parts = { legL, legR, armL, armR };
+            return person;
+        }
+
+        function createPedestrians() {
+            for (let i = 0; i < 18; i++) {
+                const coat = COAT_COLORS[Math.floor(Math.random() * COAT_COLORS.length)];
+                const person = buildPerson(coat);
+
+                const horizontal = Math.random() > 0.5;
+                const roadIdx = Math.floor(Math.random() * 7) - 3;
+                const side = Math.random() > 0.5 ? 1 : -1;
+                const lane = roadIdx * blockSize + side * (roadWidth / 2 + 2);
+                const pos = (Math.random() - 0.5) * 360;
+                const dir = Math.random() > 0.5 ? 1 : -1;
+
+                person.userData.walk = {
+                    axis: horizontal ? 'x' : 'z',
+                    lane, pos, dir,
+                    speed: 2 + Math.random() * 2,
+                    phase: Math.random() * Math.PI * 2
+                };
+
+                scene.add(person);
+                pedestrians.push(person);
+            }
+        }
+
+        function updatePedestrians(delta, time) {
+            pedestrians.forEach(p => {
+                const d = p.userData.walk;
+                const parts = p.userData.parts;
+                d.pos += d.dir * d.speed * delta;
+                if (d.pos > 190) d.dir = -1;
+                if (d.pos < -190) d.dir = 1;
+
+                if (d.axis === 'x') {
+                    p.position.set(d.pos, 0, d.lane);
+                    p.rotation.y = d.dir > 0 ? Math.PI / 2 : -Math.PI / 2;
+                } else {
+                    p.position.set(d.lane, 0, d.pos);
+                    p.rotation.y = d.dir > 0 ? 0 : Math.PI;
+                }
+
+                const swing = Math.sin(time * 0.006 * d.speed + d.phase) * 0.55;
+                parts.legL.rotation.x = swing;
+                parts.legR.rotation.x = -swing;
+                parts.armL.rotation.x = -swing * 0.7;
+                parts.armR.rotation.x = swing * 0.7;
+            });
+        }
+
+        // ===== AI Traffic Cars =====
+        const AI_CAR_COLORS = [0xc0392b, 0x2980b9, 0x27ae60, 0xd35400, 0x7f8c8d, 0xecf0f1, 0x8e44ad, 0xf1c40f];
+
+        function createAICars() {
+            for (let i = 0; i < 10; i++) {
+                const car = new THREE.Group();
+                const color = AI_CAR_COLORS[Math.floor(Math.random() * AI_CAR_COLORS.length)];
+
+                const body = new THREE.Mesh(
+                    new THREE.BoxGeometry(3.5, 1.2, 6.5),
+                    new THREE.MeshLambertMaterial({ color, emissive: color, emissiveIntensity: 0.15 })
+                );
+                body.position.y = 0.9;
+                car.add(body);
+
+                const cabin = new THREE.Mesh(
+                    new THREE.BoxGeometry(3, 1, 3),
+                    new THREE.MeshLambertMaterial({ color: 0x11151f })
+                );
+                cabin.position.set(0, 1.9, -0.3);
+                car.add(cabin);
+
+                // Headlights (emissive)
+                [-1.1, 1.1].forEach(x => {
+                    const hl = new THREE.Mesh(
+                        new THREE.SphereGeometry(0.25, 6, 6),
+                        new THREE.MeshBasicMaterial({ color: 0xffffcc })
+                    );
+                    hl.position.set(x, 0.8, 3.3);
+                    car.add(hl);
+                });
+                // Taillights (emissive)
+                [-1.1, 1.1].forEach(x => {
+                    const tl = new THREE.Mesh(
+                        new THREE.BoxGeometry(0.4, 0.25, 0.1),
+                        new THREE.MeshBasicMaterial({ color: 0xff2200 })
+                    );
+                    tl.position.set(x, 0.9, -3.3);
+                    car.add(tl);
+                });
+
+                const axis = Math.random() > 0.5 ? 'x' : 'z';
+                const roadIdx = Math.floor(Math.random() * 7) - 3;
+                const dir = Math.random() > 0.5 ? 1 : -1;
+                const lane = roadIdx * blockSize + dir * 3;
+                const pos = (Math.random() - 0.5) * 360;
+
+                car.userData.ai = { axis, lane, dir, pos, speed: 10 + Math.random() * 8 };
+                scene.add(car);
+                aiCars.push(car);
+            }
+        }
+
+        function updateAICars(delta) {
+            aiCars.forEach(car => {
+                const d = car.userData.ai;
+
+                // Next intersection ahead
+                let nextInt, dist;
+                if (d.axis === 'z') {
+                    nextInt = d.dir > 0
+                        ? (Math.floor(d.pos / blockSize) + 1) * blockSize
+                        : (Math.ceil(d.pos / blockSize) - 1) * blockSize;
+                    dist = Math.abs(nextInt - d.pos);
+                } else {
+                    nextInt = d.dir > 0
+                        ? (Math.floor(d.pos / blockSize) + 1) * blockSize
+                        : (Math.ceil(d.pos / blockSize) - 1) * blockSize;
+                    dist = Math.abs(nextInt - d.pos);
+                }
+
+                const mustStop = traffic.mode === 'red' && dist < 16 && dist > 1;
+                if (!mustStop) {
+                    d.pos += d.dir * d.speed * delta;
+                }
+
+                // Wrap around
+                if (d.pos > 200) d.pos = -200;
+                if (d.pos < -200) d.pos = 200;
+
+                if (d.axis === 'z') {
+                    car.position.set(d.lane, 0, d.pos);
+                    car.rotation.y = d.dir > 0 ? 0 : Math.PI;
+                } else {
+                    car.position.set(d.pos, 0, d.lane);
+                    car.rotation.y = d.dir > 0 ? Math.PI / 2 : -Math.PI / 2;
+                }
+            });
+        }
+
+        // ===== Taxi =====
         function createTaxi() {
             taxi = new THREE.Group();
-            
-            // Car body
-            const bodyGeo = new THREE.BoxGeometry(4, 1.5, 8);
-            const bodyMat = new THREE.MeshLambertMaterial({ color: CATEGORIES[game.category].color });
-            const body = new THREE.Mesh(bodyGeo, bodyMat);
+            const cat = CATEGORIES[game.category];
+
+            const body = new THREE.Mesh(
+                new THREE.BoxGeometry(4, 1.5, 8),
+                new THREE.MeshLambertMaterial({ color: cat.color, emissive: cat.color, emissiveIntensity: 0.25 })
+            );
             body.position.y = 1;
             body.castShadow = true;
             taxi.add(body);
-            
-            // Cabin
-            const cabinGeo = new THREE.BoxGeometry(3.5, 1.2, 4);
-            const cabinMat = new THREE.MeshLambertMaterial({ color: 0x1a1a2e });
-            const cabin = new THREE.Mesh(cabinGeo, cabinMat);
+            taxi.userData.bodyMat = body.material;
+
+            const cabin = new THREE.Mesh(
+                new THREE.BoxGeometry(3.5, 1.2, 4),
+                new THREE.MeshLambertMaterial({ color: 0x1a1a2e })
+            );
             cabin.position.set(0, 2.3, -0.5);
             cabin.castShadow = true;
             taxi.add(cabin);
-            
-            // Windows
-            const windowGeo = new THREE.BoxGeometry(3.6, 0.8, 3.8);
-            const windowMat = new THREE.MeshLambertMaterial({ color: 0x87ceeb, transparent: true, opacity: 0.5 });
-            const windows = new THREE.Mesh(windowGeo, windowMat);
+
+            const windows = new THREE.Mesh(
+                new THREE.BoxGeometry(3.6, 0.8, 3.8),
+                new THREE.MeshLambertMaterial({ color: 0x87ceeb, transparent: true, opacity: 0.4 })
+            );
             windows.position.set(0, 2.3, -0.5);
             taxi.add(windows);
-            
-            // Taxi sign on roof
-            const signGeo = new THREE.BoxGeometry(1.5, 0.5, 0.8);
-            const signMat = new THREE.MeshBasicMaterial({ color: 0xffd700 });
-            const sign = new THREE.Mesh(signGeo, signMat);
+
+            // Taxi sign
+            const sign = new THREE.Mesh(
+                new THREE.BoxGeometry(1.5, 0.5, 0.8),
+                new THREE.MeshBasicMaterial({ color: 0xffd700 })
+            );
             sign.position.set(0, 3.2, -0.5);
             taxi.add(sign);
-            
+
             // Wheels
             const wheelGeo = new THREE.CylinderGeometry(0.7, 0.7, 0.5, 16);
             const wheelMat = new THREE.MeshLambertMaterial({ color: 0x1a1a1a });
-            
-            const wheelPositions = [
-                [-2, 0.7, 2.5], [2, 0.7, 2.5],
-                [-2, 0.7, -2.5], [2, 0.7, -2.5]
-            ];
-            
-            window.taxiWheels = [];
+            const wheelPositions = [[-2, 0.7, 2.5], [2, 0.7, 2.5], [-2, 0.7, -2.5], [2, 0.7, -2.5]];
             wheelPositions.forEach(pos => {
                 const wheel = new THREE.Mesh(wheelGeo, wheelMat);
                 wheel.rotation.z = Math.PI / 2;
                 wheel.position.set(...pos);
                 wheel.castShadow = true;
                 taxi.add(wheel);
-                window.taxiWheels.push(wheel);
+                taxiWheels.push(wheel);
             });
-            
+
+            // Headlights: real spotlights
+            [-1.2, 1.2].forEach(x => {
+                const hl = new THREE.SpotLight(0xfff2cc, 1.5, 70, Math.PI / 5, 0.4, 1);
+                hl.position.set(x, 1.2, 4);
+                hl.target.position.set(x, 0, 25);
+                taxi.add(hl);
+                taxi.add(hl.target);
+
+                const bulb = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.3, 8, 8),
+                    new THREE.MeshBasicMaterial({ color: 0xffffaa })
+                );
+                bulb.position.set(x, 1, 4.1);
+                taxi.add(bulb);
+            });
+
+            // Brake lights
+            [-1.3, 1.3].forEach(x => {
+                const mat = new THREE.MeshBasicMaterial({ color: 0x550000 });
+                const bl = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.3, 0.1), mat);
+                bl.position.set(x, 1.1, -4.05);
+                taxi.add(bl);
+                brakeLightMats.push(mat);
+            });
+
             taxi.position.set(0, 0, 0);
             scene.add(taxi);
-            
-            // Headlights
-            const headlightGeo = new THREE.SphereGeometry(0.3, 8, 8);
-            const headlightMat = new THREE.MeshBasicMaterial({ color: 0xffffaa });
-            
-            [-1.2, 1.2].forEach(x => {
-                const light = new THREE.Mesh(headlightGeo, headlightMat);
-                light.position.set(x, 1, 4.1);
-                taxi.add(light);
-            });
         }
-        
+
+        function updateTaxiColor() {
+            const cat = CATEGORIES[game.category];
+            taxi.userData.bodyMat.color.setHex(cat.color);
+            taxi.userData.bodyMat.emissive.setHex(cat.color);
+        }
+
+        // ===== Snow =====
         function createSnow() {
             const snowCount = 2000;
             const snowGeo = new THREE.BufferGeometry();
             const snowPositions = new Float32Array(snowCount * 3);
             const snowSpeeds = new Float32Array(snowCount);
-            
+
             for (let i = 0; i < snowCount; i++) {
                 snowPositions[i * 3] = (Math.random() - 0.5) * 400;
                 snowPositions[i * 3 + 1] = Math.random() * 100;
                 snowPositions[i * 3 + 2] = (Math.random() - 0.5) * 400;
                 snowSpeeds[i] = 0.5 + Math.random() * 1.5;
             }
-            
+
             snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPositions, 3));
-            
             const snowMat = new THREE.PointsMaterial({
-                color: 0xffffff,
-                size: 0.5,
-                transparent: true,
-                opacity: 0.8
+                color: 0xffffff, size: 0.5, transparent: true, opacity: 0.8
             });
-            
+
             snowParticles = new THREE.Points(snowGeo, snowMat);
             snowParticles.userData.speeds = snowSpeeds;
             scene.add(snowParticles);
         }
-        
+
+        function updateSnow(delta) {
+            const positions = snowParticles.geometry.attributes.position.array;
+            const speeds = snowParticles.userData.speeds;
+
+            for (let i = 0; i < speeds.length; i++) {
+                positions[i * 3 + 1] -= speeds[i] * delta * 10;
+                positions[i * 3] += Math.sin(Date.now() * 0.001 + i) * delta * 2;
+
+                if (positions[i * 3 + 1] < 0) {
+                    positions[i * 3 + 1] = 100;
+                    positions[i * 3] = (Math.random() - 0.5) * 400;
+                    positions[i * 3 + 2] = (Math.random() - 0.5) * 400;
+                }
+            }
+            snowParticles.geometry.attributes.position.needsUpdate = true;
+        }
+
+        // ===== Markers =====
         function createMarkers() {
-            // Passenger pickup marker
-            const markerGeo = new THREE.CylinderGeometry(2, 2, 0.2, 32);
-            const markerMat = new THREE.MeshBasicMaterial({ color: 0x48bb78, transparent: true, opacity: 0.6 });
-            passengerMarker = new THREE.Mesh(markerGeo, markerMat);
+            passengerMarker = new THREE.Mesh(
+                new THREE.CylinderGeometry(2, 2, 0.2, 32),
+                new THREE.MeshBasicMaterial({ color: 0x48bb78, transparent: true, opacity: 0.6 })
+            );
             passengerMarker.position.set(60, 0.2, 60);
             scene.add(passengerMarker);
-            
-            // Destination marker
-            const destGeo = new THREE.CylinderGeometry(2, 2, 0.2, 32);
-            const destMat = new THREE.MeshBasicMaterial({ color: 0xed8936, transparent: true, opacity: 0.6 });
-            destinationMarker = new THREE.Mesh(destGeo, destMat);
+
+            destinationMarker = new THREE.Mesh(
+                new THREE.CylinderGeometry(2, 2, 0.2, 32),
+                new THREE.MeshBasicMaterial({ color: 0xed8936, transparent: true, opacity: 0.6 })
+            );
             destinationMarker.position.set(-60, 0.2, -60);
             destinationMarker.visible = false;
             scene.add(destinationMarker);
+
+            // Waiting passenger person
+            passengerPerson = buildPerson(0x2980b9);
+            passengerPerson.position.copy(passengerMarker.position);
+            scene.add(passengerPerson);
         }
-        
-        function updateTaxiColor() {
-            const color = CATEGORIES[game.category].color;
-            taxi.children[0].material.color.setHex(color);
+
+        // ===== Minimap =====
+        function drawMinimap() {
+            if (!minimapCtx) return;
+            const ctx = minimapCtx;
+            const S = 130;
+            const c = S / 2;
+            const scale = c / cityBounds;
+
+            ctx.clearRect(0, 0, S, S);
+
+            // Roads
+            ctx.strokeStyle = 'rgba(120,130,160,0.5)';
+            ctx.lineWidth = 2;
+            for (let i = -3; i <= 3; i++) {
+                const p = c + i * blockSize * scale;
+                ctx.beginPath(); ctx.moveTo(p, 0); ctx.lineTo(p, S); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(0, p); ctx.lineTo(S, p); ctx.stroke();
+            }
+
+            // Markers
+            const dot = (pos, color) => {
+                ctx.fillStyle = color;
+                ctx.beginPath();
+                ctx.arc(c + pos.x * scale, c + pos.z * scale, 4, 0, Math.PI * 2);
+                ctx.fill();
+            };
+            if (passengerMarker.visible) dot(passengerMarker.position, '#48bb78');
+            if (destinationMarker.visible) dot(destinationMarker.position, '#ed8936');
+
+            // Taxi arrow
+            ctx.save();
+            ctx.translate(c + taxi.position.x * scale, c + taxi.position.z * scale);
+            ctx.rotate(Math.PI - game.heading);
+            ctx.fillStyle = '#4a90d9';
+            ctx.beginPath();
+            ctx.moveTo(0, -6);
+            ctx.lineTo(4, 5);
+            ctx.lineTo(-4, 5);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
         }
-        
+
         // ===== Input =====
         let joystickActive = false;
-        let joystickVector = { x: 0, y: 0 };
-        
+        const joystickVector = { x: 0, y: 0 };
+
         function initControls() {
             const container = document.getElementById('joystick-container');
             const knob = document.getElementById('joystick-knob');
             const base = document.getElementById('joystick-base');
-            
+
             let startX, startY;
-            
+
             function handleStart(e) {
                 e.preventDefault();
                 joystickActive = true;
@@ -728,35 +1202,35 @@
                 startX = rect.left + rect.width / 2;
                 startY = rect.top + rect.height / 2;
             }
-            
+
             function handleMove(e) {
                 if (!joystickActive) return;
                 e.preventDefault();
                 const clientX = e.touches ? e.touches[0].clientX : e.clientX;
                 const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-                
+
                 let dx = clientX - startX;
                 let dy = clientY - startY;
                 const dist = Math.sqrt(dx * dx + dy * dy);
                 const maxDist = 50;
-                
+
                 if (dist > maxDist) {
                     dx = dx / dist * maxDist;
                     dy = dy / dist * maxDist;
                 }
-                
+
                 knob.style.transform = `translate(${dx}px, ${dy}px)`;
                 joystickVector.x = dx / maxDist;
                 joystickVector.y = dy / maxDist;
             }
-            
-            function handleEnd(e) {
+
+            function handleEnd() {
                 joystickActive = false;
                 knob.style.transform = 'translate(0, 0)';
                 joystickVector.x = 0;
                 joystickVector.y = 0;
             }
-            
+
             container.addEventListener('touchstart', handleStart);
             container.addEventListener('touchmove', handleMove);
             container.addEventListener('touchend', handleEnd);
@@ -764,10 +1238,10 @@
             document.addEventListener('mousemove', handleMove);
             document.addEventListener('mouseup', handleEnd);
         }
-        
+
         window.addEventListener('keydown', e => keys[e.key] = true);
         window.addEventListener('keyup', e => keys[e.key] = false);
-        
+
         // ===== Game Logic =====
         function showMainMenu() {
             document.getElementById('main-menu').classList.remove('hidden');
@@ -775,15 +1249,15 @@
             document.getElementById('hud').classList.add('hidden');
             game.state = 'menu';
         }
-        
+
         function showCategorySelect(mode) {
             game.mode = mode;
             document.getElementById('main-menu').classList.add('hidden');
             document.getElementById('category-select').classList.remove('hidden');
-            document.getElementById('mode-label').textContent = 
+            document.getElementById('mode-label').textContent =
                 mode === 'driver' ? '🚗 Режим водія' : '🧍 Режим пасажира';
         }
-        
+
         function selectCategory(cat) {
             game.category = cat;
             document.querySelectorAll('.category-card').forEach(card => {
@@ -791,44 +1265,47 @@
             });
             document.querySelector(`[data-category="${cat}"]`).classList.add('selected');
         }
-        
+
         function startGame() {
             document.getElementById('category-select').classList.add('hidden');
             document.getElementById('hud').classList.remove('hidden');
-            
+
             game.state = 'driving';
             game.money = 0;
-            
+
             updateTaxiColor();
             updateHUD();
-            
+
             if (game.mode === 'driver') {
                 showToast('Заберіть пасажира на зеленій мітці! 📍');
                 setObjective('Заберіть пасажира! 📍');
                 passengerMarker.visible = true;
+                passengerPerson.visible = true;
                 destinationMarker.visible = false;
             } else {
                 showToast('Вас забере таксі! 🚕');
                 setObjective('Чекайте таксі...');
                 passengerMarker.visible = false;
+                passengerPerson.visible = false;
                 destinationMarker.visible = false;
             }
         }
-        
+
         function exitToMenu() {
             game.state = 'menu';
             document.getElementById('hud').classList.add('hidden');
             showMainMenu();
         }
-        
+
         function handleAction() {
             if (game.state === 'driving' && game.mode === 'driver') {
-                // Check if near passenger
                 const dist = taxi.position.distanceTo(passengerMarker.position);
                 if (dist < 10) {
                     game.state = 'hasPassenger';
                     game.currentPassenger = { name: 'Пасажир' };
+                    game.tripStart = taxi.position.clone();
                     passengerMarker.visible = false;
+                    passengerPerson.visible = false;
                     destinationMarker.visible = true;
                     destinationMarker.position.set(
                         (Math.random() - 0.5) * 300,
@@ -843,7 +1320,8 @@
             } else if (game.state === 'hasPassenger' && game.mode === 'driver') {
                 const dist = taxi.position.distanceTo(destinationMarker.position);
                 if (dist < 10) {
-                    const fare = Math.floor(50 + Math.random() * 100) * CATEGORIES[game.category].earnings;
+                    const tripDist = taxi.position.distanceTo(game.tripStart);
+                    const fare = Math.round((20 + tripDist * 1.2) * CATEGORIES[game.category].earnings);
                     game.money += fare;
                     game.state = 'driving';
                     game.currentPassenger = null;
@@ -854,7 +1332,9 @@
                         0.2,
                         (Math.random() - 0.5) * 300
                     );
-                    showToast(`Поїздка завершена! +${Math.floor(fare)} ₴ 💰`);
+                    passengerPerson.position.copy(passengerMarker.position);
+                    passengerPerson.visible = true;
+                    showToast(`Поїздка завершена! +${fare} ₴ 💰`);
                     setObjective('Заберіть наступного пасажира! 📍');
                     updateHUD();
                 } else {
@@ -862,34 +1342,33 @@
                 }
             }
         }
-        
+
         function setObjective(text) {
             document.getElementById('objective-text').innerHTML = text;
         }
-        
+
         function updateHUD() {
             document.getElementById('money').textContent = `${Math.floor(game.money)} ₴`;
             document.getElementById('category').textContent = CATEGORIES[game.category].name;
         }
-        
+
         function showToast(message) {
             const toast = document.getElementById('toast');
             toast.textContent = message;
             toast.classList.add('show');
             setTimeout(() => toast.classList.remove('show'), 3000);
         }
-        
+
         // ===== Animation Loop =====
         let lastTime = 0;
-        
+
         function animate(currentTime) {
             requestAnimationFrame(animate);
-            
-            const delta = (currentTime - lastTime) / 1000;
+
+            const delta = Math.min((currentTime - lastTime) / 1000, 0.1);
             lastTime = currentTime;
-            
+
             if (game.state === 'menu') {
-                // Slow camera orbit in menu
                 const time = currentTime * 0.0005;
                 camera.position.x = Math.sin(time) * 80;
                 camera.position.z = Math.cos(time) * 80;
@@ -897,100 +1376,85 @@
                 camera.lookAt(0, 0, 0);
             } else {
                 updateGame(delta);
+                drawMinimap();
             }
-            
+
             updateSnow(delta);
+            updatePedestrians(delta, currentTime);
+            updateAICars(delta);
+            updateTrafficLights(delta);
+
+            // Waiting passenger waving
+            if (passengerPerson && passengerPerson.visible) {
+                const parts = passengerPerson.userData.parts;
+                parts.armR.rotation.x = -2.4 + Math.sin(currentTime * 0.006) * 0.3;
+                passengerPerson.rotation.y = Math.sin(currentTime * 0.001) * 0.5;
+            }
+
             renderer.render(scene, camera);
         }
-        
+
         function updateGame(delta) {
             const cat = CATEGORIES[game.category];
-            
-            // Steering
+
             let steerInput = joystickVector.x;
             let throttleInput = -joystickVector.y;
-            
-            // Keyboard support
+
             if (keys['ArrowLeft'] || keys['a']) steerInput -= 1;
             if (keys['ArrowRight'] || keys['d']) steerInput += 1;
             if (keys['ArrowUp'] || keys['w']) throttleInput += 1;
             if (keys['ArrowDown'] || keys['s']) throttleInput -= 0.5;
-            
+
             steerInput = Math.max(-1, Math.min(1, steerInput));
             throttleInput = Math.max(-1, Math.min(1, throttleInput));
-            
-            // Update speed
+
             const targetSpeed = throttleInput * cat.maxSpeed;
             game.speed += (targetSpeed - game.speed) * delta * 2;
             game.speed = Math.max(-cat.maxSpeed * 0.3, Math.min(cat.maxSpeed, game.speed));
-            
-            // Update heading
+
             if (Math.abs(game.speed) > 1) {
                 game.heading -= steerInput * delta * 2 * (game.speed / cat.maxSpeed);
             }
-            
-            // Update taxi position
+
             taxi.rotation.y = game.heading;
             taxi.position.x += Math.sin(game.heading) * game.speed * delta;
             taxi.position.z += Math.cos(game.heading) * game.speed * delta;
-            
-            // Clamp to city bounds
+
             taxi.position.x = Math.max(-cityBounds, Math.min(cityBounds, taxi.position.x));
             taxi.position.z = Math.max(-cityBounds, Math.min(cityBounds, taxi.position.z));
-            
-            // Wheel rotation
-            if (window.taxiWheels) {
-                window.taxiWheels.forEach(w => w.rotation.x += game.speed * delta * 2);
-            }
-            
+
+            taxiWheels.forEach(w => w.rotation.x += game.speed * delta * 2);
+
+            // Brake lights
+            const braking = throttleInput < -0.1;
+            brakeLightMats.forEach(m => m.color.setHex(braking ? 0xff2200 : 0x550000));
+
             // Camera follow
-            const camOffset = new THREE.Vector3(
-                Math.sin(game.heading) * -15,
-                10,
-                Math.cos(game.heading) * -15
-            );
+            const camOffsetX = Math.sin(game.heading) * -15;
+            const camOffsetZ = Math.cos(game.heading) * -15;
             camera.position.lerp(
                 new THREE.Vector3(
-                    taxi.position.x + camOffset.x,
-                    camOffset.y,
-                    taxi.position.z + camOffset.z
+                    taxi.position.x + camOffsetX,
+                    10,
+                    taxi.position.z + camOffsetZ
                 ),
                 delta * 3
             );
             camera.lookAt(taxi.position.x, 2, taxi.position.z);
-            
-            // Update speed display
+
             document.getElementById('speed').textContent = `${Math.abs(Math.round(game.speed * 3.6))} км/г`;
-            
-            // Marker animation
+
             const pulse = 1 + Math.sin(Date.now() * 0.005) * 0.2;
             if (passengerMarker.visible) passengerMarker.scale.set(pulse, 1, pulse);
             if (destinationMarker.visible) destinationMarker.scale.set(pulse, 1, pulse);
         }
-        
-        function updateSnow(delta) {
-            const positions = snowParticles.geometry.attributes.position.array;
-            const speeds = snowParticles.userData.speeds;
-            
-            for (let i = 0; i < speeds.length; i++) {
-                positions[i * 3 + 1] -= speeds[i] * delta * 10;
-                positions[i * 3] += Math.sin(Date.now() * 0.001 + i) * delta * 2;
-                
-                if (positions[i * 3 + 1] < 0) {
-                    positions[i * 3 + 1] = 100;
-                    positions[i * 3] = (Math.random() - 0.5) * 400;
-                    positions[i * 3 + 2] = (Math.random() - 0.5) * 400;
-                }
-            }
-            snowParticles.geometry.attributes.position.needsUpdate = true;
-        }
-        
+
         function onWindowResize() {
             camera.aspect = window.innerWidth / window.innerHeight;
             camera.updateProjectionMatrix();
             renderer.setSize(window.innerWidth, window.innerHeight);
         }
-        
+
         // ===== Init =====
         window.addEventListener('load', () => {
             initThree();
