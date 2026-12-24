@@ -110,7 +110,7 @@
 
     <div id="main-menu" class="overlay">
         <div class="title">🚕 Київ Таксі Симулятор</div>
-        <div class="subtitle">Нічна зима • 8 локацій • живий трафік ❄️🌃</div>
+        <div class="subtitle">Нічна зима • 10 локацій • живий трафік ❄️🌃</div>
         <div class="mode-cards">
             <div class="mode-card" onclick="showCategorySelect('driver')">
                 <div class="icon">🚗</div><div class="name">Я водій</div>
@@ -152,6 +152,14 @@
                 <div class="icon">🚙</div><div class="name">Ретро</div><div class="color-box" style="background: #d35400;"></div>
                 <div class="stats">Швидкість: ★★★<br>Заробіток: ★★☆</div>
             </div>
+            <div class="category-card" data-category="minivan" onclick="selectCategory('minivan')">
+                <div class="icon">🚐</div><div class="name">Мінівен</div><div class="color-box" style="background: #8e44ad;"></div>
+                <div class="stats">Швидкість: ★★★<br>Заробіток: ★★☆</div>
+            </div>
+            <div class="category-card" data-category="suv" onclick="selectCategory('suv')">
+                <div class="icon">🚙</div><div class="name">Позашляховик</div><div class="color-box" style="background: #5d4037;"></div>
+                <div class="stats">Швидкість: ★★★★<br>Заробіток: ★★☆</div>
+            </div>
         </div>
         <button class="btn success" id="category-start" onclick="continueFromCategory()">Почати гру! ▶️</button>
         <button class="btn secondary" onclick="showMainMenu()">Назад</button>
@@ -189,7 +197,9 @@
             business: { name: 'Бізнес', color: 0x1e3a5f, maxSpeed: 45, earnings: 2.0, icon: '🚘', model: 'limo', length: 10, width: 4.4 },
             lux: { name: 'Люкс', color: 0x111111, maxSpeed: 55, earnings: 3.0, icon: '🏎️', model: 'sport', length: 7.5, width: 4.2 },
             electric: { name: 'Електро', color: 0x27ae60, maxSpeed: 40, earnings: 1.8, icon: '⚡', model: 'electric', length: 8, width: 4 },
-            retro: { name: 'Ретро', color: 0xd35400, maxSpeed: 30, earnings: 1.3, icon: '🚙', model: 'retro', length: 8, width: 4 }
+            retro: { name: 'Ретро', color: 0xd35400, maxSpeed: 30, earnings: 1.3, icon: '🚙', model: 'retro', length: 8, width: 4 },
+            minivan: { name: 'Мінівен', color: 0x8e44ad, maxSpeed: 32, earnings: 1.4, icon: '🚐', model: 'minivan', length: 9.5, width: 4.4 },
+            suv: { name: 'Позашляховик', color: 0x5d4037, maxSpeed: 38, earnings: 1.6, icon: '🚙', model: 'suv', length: 9, width: 4.6 }
         };
         const LOCATIONS = [
             { id: 'maidan', name: 'Майдан Незалежності', icon: '🗽', x: 0, z: 0, color: 0xffd700 },
@@ -199,7 +209,9 @@
             { id: 'podil', name: 'Поділ', icon: '⛪', x: 120, z: 120, color: 0x9b59b6 },
             { id: 'vokzal', name: 'Залізничний вокзал', icon: '🚉', x: 180, z: -60, color: 0x48bb78 },
             { id: 'feofania', name: 'Парк Феофанія', icon: '🌲', x: -180, z: -180, color: 0x27ae60 },
-            { id: 'expocenter', name: 'Експоцентр України', icon: '🏟️', x: 180, z: 180, color: 0x3498db }
+            { id: 'expocenter', name: 'Експоцентр України', icon: '🏟️', x: 180, z: 180, color: 0x3498db },
+            { id: 'olympic', name: 'НСК «Олімпійський»', icon: '🏟️', x: -180, z: 180, color: 0xe74c3c },
+            { id: 'volodymyrska', name: 'Володимирська гірка', icon: '🏛️', x: 0, z: -180, color: 0xf39c12 }
         ];
         const game = {
             mode: 'driver', category: 'econom', money: 0, state: 'menu', currentPassenger: null,
@@ -213,6 +225,8 @@
         let brakeLightMats = [];
         let pedestrians = [];
         let aiCars = [];
+        let buildingColliders = [];
+        let lastCollisionToast = 0;
         let trafficLightMats = [];
         let minimapCtx;
         const keys = {};
@@ -327,42 +341,52 @@
             }
             const buildingColors = [0x2a3242, 0x1f2733, 0x353f52, 0x242c3a, 0x303a4d];
             const windowColors = [0xffd9a0, 0xffe9c0, 0xa8c8ff, 0xffc880];
-            for (let x = -3; x <= 3; x++) {
-                for (let z = -3; z <= 3; z++) {
-                    if (Math.abs(x) < 1 && Math.abs(z) < 1) continue;
-                    const numBuildings = 1 + Math.floor(Math.random() * 3);
-                    for (let b = 0; b < numBuildings; b++) {
-                        const w = 15 + Math.random() * 15;
-                        const d = 15 + Math.random() * 15;
-                        const h = 20 + Math.random() * 60;
-                        const offsetX = (Math.random() - 0.5) * 30;
-                        const offsetZ = (Math.random() - 0.5) * 30;
+            const landmarkPoints = LOCATIONS.map(loc => ({ x: loc.x + 24, z: loc.z + 24 }));
+            const blockCenters = [];
+            for (let b = 0; b < 6; b++) blockCenters.push(-150 + b * blockSize);
+            const quadrants = [[-10, -10], [10, -10], [-10, 10], [10, 10]];
+            blockCenters.forEach(cx => {
+                blockCenters.forEach(cz => {
+                    const count = 1 + Math.floor(Math.random() * 3);
+                    const shuffled = quadrants.slice().sort(() => Math.random() - 0.5);
+                    for (let q = 0; q < count; q++) {
+                        const qx = cx + shuffled[q][0];
+                        const qz = cz + shuffled[q][1];
+                        if (landmarkPoints.some(p => Math.hypot(qx - p.x, qz - p.z) < 30)) continue;
+                        const w = 10 + Math.random() * 6;
+                        const d = 10 + Math.random() * 6;
+                        const h = 15 + Math.random() * 55;
+                        const bx = qx + (Math.random() - 0.5) * 2;
+                        const bz = qz + (Math.random() - 0.5) * 2;
                         const building = new THREE.Mesh(
                             new THREE.BoxGeometry(w, h, d),
                             new THREE.MeshLambertMaterial({ color: buildingColors[Math.floor(Math.random() * buildingColors.length)] })
                         );
-                        building.position.set(x * blockSize + offsetX, h / 2, z * blockSize + offsetZ);
+                        building.position.set(bx, h / 2, bz);
                         building.castShadow = true;
                         building.receiveShadow = true;
                         scene.add(building);
+                        buildingColliders.push({ minX: bx - w / 2, maxX: bx + w / 2, minZ: bz - d / 2, maxZ: bz + d / 2 });
                         const snowRoof = new THREE.Mesh(new THREE.BoxGeometry(w + 1, 2, d + 1), new THREE.MeshLambertMaterial({ color: 0xc8d4e8 }));
-                        snowRoof.position.set(building.position.x, h + 1, building.position.z);
+                        snowRoof.position.set(bx, h + 1, bz);
                         scene.add(snowRoof);
                         const winColor = windowColors[Math.floor(Math.random() * windowColors.length)];
                         const windows = new THREE.Mesh(new THREE.BoxGeometry(w * 0.8, h * 0.7, 0.5), new THREE.MeshBasicMaterial({ color: winColor }));
-                        windows.position.set(building.position.x, h / 2, building.position.z + d / 2 + 0.3);
+                        windows.position.set(bx, h / 2, bz + d / 2 + 0.3);
                         scene.add(windows);
                         const windowsBack = windows.clone();
-                        windowsBack.position.z = building.position.z - d / 2 - 0.3;
+                        windowsBack.position.z = bz - d / 2 - 0.3;
                         scene.add(windowsBack);
                     }
-                }
-            }
-            for (let i = 0; i < 14; i++) {
-                const bx = Math.floor(Math.random() * 7) - 3;
-                const bz = Math.floor(Math.random() * 7) - 3;
-                if (Math.abs(bx) < 1 && Math.abs(bz) < 1) continue;
-                createTree(bx * blockSize + (Math.random() - 0.5) * 40, bz * blockSize + (Math.random() - 0.5) * 40, 0.8 + Math.random() * 0.4);
+                });
+            });
+            for (let i = 0; i < 24; i++) {
+                const cx = blockCenters[Math.floor(Math.random() * blockCenters.length)];
+                const cz = blockCenters[Math.floor(Math.random() * blockCenters.length)];
+                const x = cx + (Math.random() - 0.5) * 32;
+                const z = cz + (Math.random() - 0.5) * 32;
+                if (landmarkPoints.some(p => Math.hypot(x - p.x, z - p.z) < 20)) continue;
+                createTree(x, z, 0.8 + Math.random() * 0.4);
             }
             for (let i = -2; i <= 2; i++) {
                 for (let j = -2; j <= 2; j++) {
@@ -447,7 +471,7 @@
         function createLandmarks() {
             LOCATIONS.forEach(loc => {
                 const group = new THREE.Group();
-                group.position.set(loc.x + 12, 0, loc.z + 12);
+                group.position.set(loc.x + 24, 0, loc.z + 24);
                 scene.add(group);
                 if (loc.id === 'maidan') {
                     addBox(group, 6, 2, 6, 0x555555, 0, 1, 0);
@@ -481,9 +505,12 @@
                     clock.rotation.x = Math.PI / 2;
                 } else if (loc.id === 'feofania') {
                     addCylinder(group, 8, 8, 0.2, 0x2a6f97, 0, 0.2, 0, 24);
-                    createTree(loc.x + 2, loc.z + 2, 0.9);
-                    createTree(loc.x + 22, loc.z + 2, 0.8);
-                    createTree(loc.x + 12, loc.z + 24, 1);
+                    createTree(loc.x + 14, loc.z + 14, 0.9);
+                    createTree(loc.x + 34, loc.z + 14, 0.8);
+                    createTree(loc.x + 24, loc.z + 36, 1);
+                    addSphere(group, 1.5, 0xffffff, -5, 1.5, 5);
+                    addSphere(group, 1, 0xffffff, -5, 3.5, 5);
+                    addSphere(group, 0.25, 0xff8c00, -5, 3.5, 5.9, true);
                 } else if (loc.id === 'expocenter') {
                     addBox(group, 14, 3, 10, 0x353f52, 0, 1.5, 0);
                     const dome = new THREE.Mesh(
@@ -492,6 +519,15 @@
                     );
                     dome.position.y = 3;
                     group.add(dome);
+                } else if (loc.id === 'olympic') {
+                    addCylinder(group, 10, 10, 3, 0x777777, 0, 1.5, 0, 24);
+                    addCylinder(group, 6, 6, 3.2, 0x27ae60, 0, 1.6, 0, 24);
+                    addBox(group, 4, 2, 4, 0xecf0f1, 0, 4, 0);
+                } else if (loc.id === 'volodymyrska') {
+                    addCylinder(group, 8, 10, 4, 0x5a6478, 0, 2, 0, 16);
+                    addBox(group, 6, 5, 5, 0x8a7a5a, 0, 6.5, 0);
+                    addCylinder(group, 2.5, 2.5, 2, 0xd4af37, 0, 10, 0);
+                    addSphere(group, 2.7, 0xffd700, 0, 12, 0, true);
                 }
                 const label = makeLabelSprite(loc.name, loc.color);
                 label.position.set(0, 26, 0);
@@ -637,10 +673,11 @@
         const AI_CAR_COLORS = [0xc0392b, 0x2980b9, 0x27ae60, 0xd35400, 0x7f8c8d, 0xecf0f1, 0x8e44ad, 0xf1c40f];
 
         function createAICars() {
-            for (let i = 0; i < 24; i++) {
-                const isBus = i % 4 === 0;
+            for (let i = 0; i < 30; i++) {
+                const isBus = i % 5 === 0;
+                const isPolice = !isBus && i % 7 === 3;
                 const car = new THREE.Group();
-                const color = isBus ? 0xf1c40f : AI_CAR_COLORS[Math.floor(Math.random() * AI_CAR_COLORS.length)];
+                const color = isBus ? 0xf1c40f : (isPolice ? 0x111111 : AI_CAR_COLORS[Math.floor(Math.random() * AI_CAR_COLORS.length)]);
                 const body = new THREE.Mesh(
                     isBus ? new THREE.BoxGeometry(4, 2.4, 12) : new THREE.BoxGeometry(3.5, 1.2, 6.5),
                     new THREE.MeshLambertMaterial({ color, emissive: color, emissiveIntensity: 0.15 })
@@ -656,6 +693,11 @@
                     cabin.position.set(0, 1.9, -0.3);
                     car.add(cabin);
                 }
+                if (isPolice) {
+                    const stripe = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.25, 6.6), new THREE.MeshBasicMaterial({ color: 0x2980b9 }));
+                    stripe.position.set(0, 1.25, 0);
+                    car.add(stripe);
+                }
                 const frontZ = isBus ? 6.1 : 3.3;
                 const backZ = isBus ? -6.1 : -3.3;
                 [-1.1, 1.1].forEach(x => {
@@ -666,12 +708,25 @@
                     tl.position.set(x, isBus ? 1 : 0.9, backZ);
                     car.add(tl);
                 });
+                let flash = null;
+                if (isPolice) {
+                    const redMat = new THREE.MeshBasicMaterial({ color: 0xff2200 });
+                    const blueMat = new THREE.MeshBasicMaterial({ color: 0x2244ff });
+                    const redLight = new THREE.Mesh(new THREE.SphereGeometry(0.3, 6, 6), redMat);
+                    redLight.position.set(-0.6, 2.6, 0);
+                    car.add(redLight);
+                    const blueLight = new THREE.Mesh(new THREE.SphereGeometry(0.3, 6, 6), blueMat);
+                    blueLight.position.set(0.6, 2.6, 0);
+                    car.add(blueLight);
+                    flash = [redMat, blueMat];
+                }
                 const axis = Math.random() > 0.5 ? 'x' : 'z';
                 const roadIdx = Math.floor(Math.random() * 7) - 3;
                 const dir = Math.random() > 0.5 ? 1 : -1;
                 const lane = roadIdx * blockSize + dir * 3;
                 const pos = (Math.random() - 0.5) * 360;
-                car.userData.ai = { axis, lane, dir, pos, speed: isBus ? 8 + Math.random() * 4 : 10 + Math.random() * 8 };
+                const speed = isBus ? 8 + Math.random() * 4 : (isPolice ? 14 + Math.random() * 8 : 10 + Math.random() * 8);
+                car.userData.ai = { axis, lane, dir, pos, speed, flash };
                 scene.add(car);
                 aiCars.push(car);
             }
@@ -680,6 +735,11 @@
         function updateAICars(delta) {
             aiCars.forEach(car => {
                 const d = car.userData.ai;
+                if (d.flash) {
+                    const phase = Math.floor(Date.now() / 300) % 2 === 0;
+                    d.flash[0].color.setHex(phase ? 0xff2200 : 0x330000);
+                    d.flash[1].color.setHex(phase ? 0x000033 : 0x2244ff);
+                }
                 const nextInt = d.dir > 0
                     ? (Math.floor(d.pos / blockSize) + 1) * blockSize
                     : (Math.ceil(d.pos / blockSize) - 1) * blockSize;
@@ -704,7 +764,7 @@
             const length = cat.length;
             const width = cat.width;
             const isSport = cat.model === 'sport';
-            const bodyHeight = isSport ? 1.1 : (cat.model === 'retro' ? 1.6 : 1.5);
+            const bodyHeight = isSport ? 1.1 : (cat.model === 'retro' ? 1.6 : ((cat.model === 'minivan' || cat.model === 'suv') ? 1.8 : 1.5));
             const body = new THREE.Mesh(
                 new THREE.BoxGeometry(width, bodyHeight, length),
                 new THREE.MeshLambertMaterial({ color: cat.color, emissive: cat.color, emissiveIntensity: 0.25 })
@@ -713,7 +773,7 @@
             body.castShadow = true;
             taxi.add(body);
             taxi.userData.bodyMat = body.material;
-            const cabinLength = cat.model === 'limo' ? length * 0.55 : length * 0.45;
+            const cabinLength = cat.model === 'limo' ? length * 0.55 : (cat.model === 'minivan' ? length * 0.65 : (cat.model === 'suv' ? length * 0.5 : length * 0.45));
             const cabin = new THREE.Mesh(new THREE.BoxGeometry(width * 0.85, isSport ? 0.9 : 1.2, cabinLength), new THREE.MeshLambertMaterial({ color: 0x1a1a2e }));
             cabin.position.set(0, bodyHeight + 0.85, -0.5);
             cabin.castShadow = true;
@@ -724,14 +784,15 @@
             const sign = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.5, 0.8), new THREE.MeshBasicMaterial({ color: 0xffd700 }));
             sign.position.set(0, bodyHeight + 1.7, -0.5);
             taxi.add(sign);
-            const wheelGeo = new THREE.CylinderGeometry(isSport ? 0.65 : 0.7, isSport ? 0.65 : 0.7, 0.5, 16);
+            const wheelRadius = cat.model === 'suv' ? 0.8 : (isSport ? 0.65 : 0.7);
+            const wheelGeo = new THREE.CylinderGeometry(wheelRadius, wheelRadius, 0.5, 16);
             const wheelMat = new THREE.MeshLambertMaterial({ color: 0x1a1a1a });
             const wheelX = width / 2 - 0.1;
             const wheelZ = length * 0.32;
             [[-wheelX, wheelZ], [wheelX, wheelZ], [-wheelX, -wheelZ], [wheelX, -wheelZ]].forEach(pos => {
                 const wheel = new THREE.Mesh(wheelGeo, wheelMat);
                 wheel.rotation.z = Math.PI / 2;
-                wheel.position.set(pos[0], 0.7, pos[1]);
+                wheel.position.set(pos[0], wheelRadius, pos[1]);
                 wheel.castShadow = true;
                 taxi.add(wheel);
                 taxiWheels.push(wheel);
@@ -1159,11 +1220,31 @@
             renderer.render(scene, camera);
         }
 
+        function resolveBuildingCollision(prevX, prevZ) {
+            const radius = 3;
+            for (const c of buildingColliders) {
+                if (taxi.position.x > c.minX - radius && taxi.position.x < c.maxX + radius &&
+                    taxi.position.z > c.minZ - radius && taxi.position.z < c.maxZ + radius) {
+                    taxi.position.x = prevX;
+                    taxi.position.z = prevZ;
+                    game.speed *= -0.2;
+                    const now = Date.now();
+                    if (now - lastCollisionToast > 2500) {
+                        lastCollisionToast = now;
+                        showToast('Обачно! Зіткнення з будівлею 🧱');
+                    }
+                    break;
+                }
+            }
+        }
+
         function updateGame(delta) {
             let braking = false;
             if (game.mode === 'passenger') {
                 updatePassengerAuto(delta);
             } else {
+                const prevX = taxi.position.x;
+                const prevZ = taxi.position.z;
                 const cat = CATEGORIES[game.category];
                 let steerInput = joystickVector.x;
                 let throttleInput = -joystickVector.y;
@@ -1183,6 +1264,7 @@
                 taxi.position.z += Math.cos(game.heading) * game.speed * delta;
                 taxi.position.x = Math.max(-cityBounds, Math.min(cityBounds, taxi.position.x));
                 taxi.position.z = Math.max(-cityBounds, Math.min(cityBounds, taxi.position.z));
+                resolveBuildingCollision(prevX, prevZ);
             }
             taxiWheels.forEach(w => w.rotation.x += game.speed * delta * 2);
             brakeLightMats.forEach(m => m.color.setHex(braking ? 0xff2200 : 0x550000));
